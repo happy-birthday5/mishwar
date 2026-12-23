@@ -96,6 +96,52 @@
     return db.ref('admins/' + uid).get().then(function (s) { return s.val() === true; });
   };
 
+  /* ---------------- owner (admin) ---------------- */
+  B.watchPending = function (cb) {
+    var ref = db.ref('pending').limitToLast(40);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
+      out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      cb(out);
+    }, function (e) { cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+  B.addPending = function (orderId, summary) { return db.ref('pending/' + orderId).set(summary); };
+  B.clearPending = function (orderId) { return db.ref('pending/' + orderId).remove(); };
+  B.approve = function (orderId, price) {
+    var updates = {};
+    updates['orders/' + orderId + '/status'] = 'accepted';
+    updates['orders/' + orderId + '/agreed'] = price;
+    updates['orders/' + orderId + '/approvedBy'] = auth.currentUser.uid;
+    updates['orders/' + orderId + '/approvedAt'] = Date.now();
+    updates['orders/' + orderId + '/updatedAt'] = Date.now();
+    updates['pending/' + orderId] = null;
+    return db.ref().update(updates);
+  };
+  B.decline = function (orderId, reason) {
+    var updates = {};
+    updates['orders/' + orderId + '/status'] = 'open';
+    updates['orders/' + orderId + '/agreed'] = null;
+    updates['orders/' + orderId + '/driverId'] = null;
+    updates['orders/' + orderId + '/driverName'] = null;
+    updates['orders/' + orderId + '/declineNote'] = reason || 'الإدارة رفضت الطلب';
+    updates['orders/' + orderId + '/updatedAt'] = Date.now();
+    updates['pending/' + orderId] = null;
+    return db.ref().update(updates);
+  };
+  B.watchUsers = function (cb) {
+    var ref = db.ref('users');
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.uid = c.key; out.push(v); });
+      out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      cb(out);
+    }, function (e) { cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+  B.setBan = function (uid, banned) { return db.ref('users/' + uid).update({ banned: !!banned, bannedAt: banned ? Date.now() : null }); };
+
   /* ---------------- orders ---------------- */
   B.newOrderId = function () { return db.ref('orders').push().key; };
   B.createOrder = function (id, order) {
