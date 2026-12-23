@@ -108,18 +108,20 @@
   };
 
   /* ---------------- owner (admin) ---------------- */
-  B.watchPending = function (cb) {
-    var ref = db.ref('pending').limitToLast(40);
+  /* الطلبات المستنية بتتقرا من /orders نفسها بحالة pending — مش من نسخة /pending،
+     عشان لو النسخة ما اتكتبتش الطلب ما يغيبش عن المالك. */
+  B.watchPending = function (cb, errCb) {
+    var ref = db.ref('orders').orderByChild('status').equalTo('pending');
     var fn = ref.on('value', function (s) {
       var out = [];
       s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
       out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
       cb(out);
-    }, function (e) { cb([], e); });
+    }, function (e) {
+      if (errCb) errCb(e); else cb([], e);
+    });
     return function () { ref.off('value', fn); };
   };
-  B.addPending = function (orderId, summary) { return db.ref('pending/' + orderId).set(summary); };
-  B.clearPending = function (orderId) { return db.ref('pending/' + orderId).remove(); };
   B.approve = function (orderId, price) {
     var updates = {};
     updates['orders/' + orderId + '/status'] = 'accepted';
@@ -127,7 +129,6 @@
     updates['orders/' + orderId + '/approvedBy'] = auth.currentUser.uid;
     updates['orders/' + orderId + '/approvedAt'] = Date.now();
     updates['orders/' + orderId + '/updatedAt'] = Date.now();
-    updates['pending/' + orderId] = null;
     return db.ref().update(updates);
   };
   B.decline = function (orderId, reason) {
@@ -138,7 +139,6 @@
     updates['orders/' + orderId + '/driverName'] = null;
     updates['orders/' + orderId + '/declineNote'] = reason || 'الإدارة رفضت الطلب';
     updates['orders/' + orderId + '/updatedAt'] = Date.now();
-    updates['pending/' + orderId] = null;
     return db.ref().update(updates);
   };
   B.watchUsers = function (cb) {

@@ -1408,15 +1408,8 @@ function acceptCounter(){
   var patch={status:'pending',offer:S.counter,updatedAt:Date.now()};
   Backend.updateOrder(S.orderId,patch).then(function(){
     Backend.closeOpen(S.orderId).catch(function(){});
-    Backend.addPending(S.orderId,pendingSummary(Object.assign({},o,patch,{offer:S.counter}),'customer')).catch(function(){});
     toast('طلبك اتحول للإدارة للموافقة');
   }).catch(function(e){toast(Backend.errorText(e));});
-}
-function pendingSummary(o,by){
-  return {id:o.id||S.orderId,customerId:o.customerId,customerName:o.customerName,
-    driverId:o.driverId||null,driverName:o.driverName||null,
-    from:o.from,to:o.to,km:o.km,min:o.min,ask:o.ask,offer:o.offer,agreed:o.agreed||null,
-    createdAt:o.createdAt||Date.now(),by:by};
 }
 function showPendingMsg(o){
   if($('mTitle'))$('mTitle').textContent='الطلب في انتظار موافقة الإدارة';
@@ -1567,7 +1560,6 @@ function acceptOrder(id,list){
     Backend.closeOpen(id).catch(function(){});
     Backend.setActive(S.user.uid,id).catch(function(){});
     Backend.setHistory(S.user.uid,id,summaryOf(Object.assign({},o,{status:'pending',driverId:S.user.uid,driverName:S.profile.name||''}),'driver')).catch(function(){});
-    Backend.addPending(id,pendingSummary(Object.assign({},o,{id:id,driverId:S.user.uid,driverName:S.profile.name||'',status:'pending'}),'driver')).catch(function(){});
     toast('الطلب اتبعت للإدارة للموافقة');openDriverTrip(id);
   })
    .catch(function(e){toast(Backend.errorText(e));});
@@ -1776,8 +1768,14 @@ function loadCarPublic(uid){
 var pendPrice={};
 function renderOwner(){
   if(!S.isAdmin){toast('اللوحة دي للمالك بس');setTab('home');return;}
-  if(!S.pendUn)S.pendUn=Backend.watchPending(renderPending);
+  if(!S.pendUn)S.pendUn=Backend.watchPending(renderPending,renderPendingError);
   if(!S.usersUn)S.usersUn=Backend.watchUsers(renderUsers);
+}
+function renderPendingError(e){
+  var box=$('pendWrap');if(!box)return;
+  box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--danger);border-radius:18px">'+
+    '<b style="color:var(--danger)">مش قادر أقرأ الطلبات المستنية</b>'+
+    '<span>'+esc(Backend.errorText(e))+'</span></div>';
 }
 function renderPending(list){
   var box=$('pendWrap');if(!box)return;
