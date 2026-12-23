@@ -125,6 +125,22 @@
     }, function (e) { cb([], e); });
     return function () { ref.off('value', fn); };
   };
+  B.setHistory = function (uid, orderId, summary) {
+    return db.ref('userOrders/' + uid + '/' + orderId).set(summary);
+  };
+  B.watchHistory = function (uid, cb) {
+    var ref = db.ref('userOrders/' + uid).limitToLast(60);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
+      out.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+      cb(out);
+    }, function (e) { cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+  B.setActive = function (uid, orderId) {
+    return db.ref('users/' + uid + '/activeOrder').set(orderId || null);
+  };
   B.myOrders = function (uid, role) {
     var field = role === 'driver' ? 'driverId' : 'customerId';
     return db.ref('orders').orderByChild(field).equalTo(uid).limitToLast(60).get()

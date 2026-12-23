@@ -514,6 +514,10 @@ body.inflow .view{padding-bottom:0}
         <p class="card-t">بياناتك</p>
         <div class="field" style="margin-top:0"><label for="stName">الاسم</label><input class="inp" id="stName"></div>
         <div class="field"><label for="stPhone">الموبايل</label><input class="inp" id="stPhone" inputmode="tel"></div>
+        <div class="grid2" id="carFields">
+          <div class="field"><label for="stCar">العربية</label><input class="inp" id="stCar" placeholder="تويوتا كورولا أبيض"></div>
+          <div class="field"><label for="stPlate">اللوحة</label><input class="inp" id="stPlate" placeholder="س و ج 4721"></div>
+        </div>
         <div style="height:12px"></div>
         <button class="btn" id="saveProfile">حفظ البيانات</button>
       </div>
@@ -756,6 +760,7 @@ body.inflow .view{padding-bottom:0}
         </div>
         <div class="actions" style="margin-top:10px">
           <button class="btn ghost" id="dtCall"><svg viewBox="0 0 24 24"><path d="M6 4h3l1.6 4-2 1.4a12 12 0 0 0 6 6l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4 6.2 2 2 0 0 1 6 4z"/></svg>اتصل</button>
+          <button class="btn ghost" id="dtChat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>رسالة</button>
           <button class="btn primary" id="dtBtn">وصلت</button>
         </div>
       </div>
@@ -1065,8 +1070,8 @@ function enterApp(profile){
   try{initMap();}catch(e){}
   applyRole();setTab('home');renderHome();fillSettings();loadTrips();renderDriver();
   try{locate();}catch(e){}
-  watchMyOpenOrder();
   watchOpenOrders();
+  resumeActive();
 }
 function applyRole(){
   var isD=S.role==='driver';
@@ -1260,6 +1265,22 @@ function stepOffer(d){
   S.offer=v;if(S.negPhase==='declined')S.negPhase='';
   renderNeg();
 }
+function summaryOf(o,role){
+  return {id:o.id||S.orderId,status:o.status,from:o.from,to:o.to,km:o.km,min:o.min,
+    ask:o.ask,offer:o.offer,agreed:o.agreed||null,opt:o.opt,createdAt:o.createdAt||Date.now(),
+    customerId:o.customerId,driverId:o.driverId||null,driverName:o.driverName||null,role:role};
+}
+function pushHistory(o,role){
+  if(!S.user||!o)return;
+  var uid=(role==='driver')?o.driverId:o.customerId;
+  if(!uid)return;
+  Backend.setHistory(uid,o.id||S.orderId,summaryOf(o,role)).catch(function(){});
+}
+function resumeActive(){
+  if(S.role==='driver'&&S.profile&&S.profile.activeOrder){
+    openDriverTrip(S.profile.activeOrder);
+  }
+}
 function postOrder(){
   if(!S.opts){return;}
   var R=rates(),o=S.opts[S.opt],id=Backend.newOrderId();
@@ -1276,6 +1297,9 @@ function postOrder(){
   Backend.createOrder(id,order).then(function(){
     $('optConfirm').disabled=false;
     S.orderId=id;S.order=order;
+    order.id=id;
+    pushHistory(order,'customer');
+    Backend.setActive(S.user.uid,id).catch(function(){});
     $('mFrom').textContent=order.from.name;$('mTo').textContent=order.to.name;
     showStep('s-match');
     watchOrder(id);
@@ -1288,7 +1312,8 @@ function watchOrder(id){
   var un=Backend.watchOrder(id,function(o,err){
     if(err){toast(Backend.errorText(err));return;}
     if(!o)return;
-    S.order=o;
+    o.id=id;S.order=o;
+    pushHistory(o,'customer');
     if(o.status==='countered'){S.counter=o.counter||0;S.negPhase='counter';showNegotiate();}
     else if(o.status==='accepted'){showDriverCard(o);}
     else if(o.status==='arriving'){showDriverCard(o,true);}
@@ -1398,7 +1423,8 @@ function renderDriver(){
 }
 function loadDriverEarnings(){
   if(!S.user)return;
-  Backend.myOrders(S.user.uid,'driver').then(function(list){
+  if(S.earnUn){try{S.earnUn();}catch(e){}}
+  S.earnUn=Backend.watchHistory(S.user.uid,function(list){
     var now=Date.now();
     function sameDay(ts){var a=new Date(ts),b=new Date(now);return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
     var fin=list.filter(function(o){return o.status==='finished';});
@@ -1420,7 +1446,7 @@ function loadDriverEarnings(){
       '<span style="flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(x.s/max*100)+'%;border-radius:99px;background:var(--green)"></i></span>'+
       '<span style="font-size:11px;font-weight:700;width:38px;text-align:left;flex:0 0 auto">'+(x.s?ar(Math.round(x.s)):'—')+'</span></div>';
     }).join('');
-  }).catch(function(e){toast(Backend.errorText(e));});
+  });
 }
 function watchOpenOrders(){
   if(S.role!=='driver'||!S.online)return;
@@ -1452,7 +1478,12 @@ function acceptOrder(id,list){
     driverId:S.user.uid,driverName:S.profile.name||'',driverPhone:S.profile.phone||'',
     driverCar:S.profile.car||'',driverPlate:S.profile.plate||'',
     status:'accepted',agreed:Number(o.offer||o.ask),updatedAt:Date.now()
-  }).then(function(){Backend.closeOpen(id);toast('قبلت الطلب');openDriverTrip(id);})
+  }).then(function(){
+    Backend.closeOpen(id).catch(function(){});
+    Backend.setActive(S.user.uid,id).catch(function(){});
+    Backend.setHistory(S.user.uid,id,summaryOf(Object.assign({},o,{status:'accepted',agreed:Number(o.offer||o.ask),driverId:S.user.uid,driverName:S.profile.name||''}),'driver')).catch(function(){});
+    toast('قبلت الطلب');openDriverTrip(id);
+  })
    .catch(function(e){toast(Backend.errorText(e));});
 }
 function counterOrder(id,list){
@@ -1464,7 +1495,11 @@ function counterOrder(id,list){
     driverId:S.user.uid,driverName:S.profile.name||'',driverPhone:S.profile.phone||'',
     driverCar:S.profile.car||'',driverPlate:S.profile.plate||'',
     status:'countered',counter:c,updatedAt:Date.now()
-  }).then(function(){toast('بعت عرض '+ar(c)+' جنيه');})
+  }).then(function(){
+    Backend.setActive(S.user.uid,id).catch(function(){});
+    Backend.setHistory(S.user.uid,id,summaryOf(Object.assign({},o,{status:'countered',counter:c,driverId:S.user.uid,driverName:S.profile.name||''}),'driver')).catch(function(){});
+    toast('بعت عرض '+ar(c)+' جنيه');
+  })
    .catch(function(e){toast(Backend.errorText(e));});
 }
 function openDriverTrip(id){
@@ -1478,6 +1513,7 @@ function watchDriverTrip(id){
   S.dtUn=Backend.watchOrder(id,function(o,err){
     if(err||!o)return;
     S.dtOrder=o;S.dtOrderId=id;
+    pushHistory(Object.assign({},o,{id:id}),'driver');
     $('dtFrom').textContent=(o.from&&o.from.name)||'—';
     $('dtTo').textContent=(o.to&&o.to.name)||'—';
     $('dtMeta').textContent=ar(o.km,1)+' كم · '+ar(o.min)+' دقيقة · '+esc(o.customerName||'');
@@ -1500,13 +1536,21 @@ function dtNext(){
     return;
   }
   if(S.dtUn){try{S.dtUn();}catch(e){}}
-  S.dtOrder=null;S.dtOrderId=null;hideStage();
+  S.dtOrder=null;S.dtOrderId=null;
+  Backend.setActive(S.user.uid,null).catch(function(){});
+  hideStage();
 }
 
 /* ---------------- history ---------------- */
 function loadTrips(){
   if(!S.user)return;
-  Backend.myOrders(S.user.uid,S.role).then(function(list){
+  if(S.histUn){try{S.histUn();}catch(e){}}
+  S.histUn=Backend.watchHistory(S.user.uid,function(list){
+    renderHistory(list);
+  });
+}
+function renderHistory(list){
+  {
     var box=$('tripsList');
     $('tripsSub').textContent=list.length?ar(list.length)+' مشوار في حسابك':'كل مشوار بيتحفظ هنا';
     $('tripsEmpty').classList.toggle('hide',list.length>0);
@@ -1520,9 +1564,7 @@ function loadTrips(){
         '<div class="f"><span style="font-size:11.5px;color:var(--muted)">'+ar(o.km,1)+' كم · '+ar(o.min)+' دقيقة'+(o.opt==='ac'?' · مكيف':'')+'</span>'+
         '<span class="amt">'+ar(amount)+' <small>جنيه</small></span></div></div>';
     }).join('');
-  }).catch(function(e){
-    $('tripsList').innerHTML='<div class="empty"><b>مش قادر أجيب المشاوير</b><span>'+esc(Backend.errorText(e))+'</span></div>';
-  });
+  }
 }
 var DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
@@ -1532,6 +1574,9 @@ function fillSettings(){
   if($('stName'))$('stName').value=p.name||'';
   if($('stPhone'))$('stPhone').value=p.phone||'';
   if($('stEmail'))$('stEmail').value=p.email||(S.user?S.user.email:'');
+  if($('stCar'))$('stCar').value=p.car||'';
+  if($('stPlate'))$('stPlate').value=p.plate||'';
+  if($('carFields'))$('carFields').classList.toggle('hide',S.role!=='driver');
   var em=lsGet('mishwar_emergency',null);
   if($('emName'))$('emName').value=em&&em.name?em.name:'';
   if($('emPhone'))$('emPhone').value=em&&em.phone?em.phone:'';
@@ -1557,8 +1602,9 @@ function saveProfile(){
   var n=($('stName').value||'').trim(),p=($('stPhone').value||'').replace(/[^0-9]/g,'');
   if(n.length<2){toast('اكتب اسم صح');return;}
   if(!validPhone(p)){toast('رقم الموبايل مش صح');return;}
-  Backend.saveUser(S.user.uid,{name:n,phone:p}).then(function(){
-    S.profile.name=n;S.profile.phone=p;applyRole();toast('البيانات اتحفظت');
+  var car=($('stCar')&&$('stCar').value||'').trim(),plate=($('stPlate')&&$('stPlate').value||'').trim();
+  Backend.saveUser(S.user.uid,{name:n,phone:p,car:car,plate:plate}).then(function(){
+    S.profile.name=n;S.profile.phone=p;S.profile.car=car;S.profile.plate=plate;applyRole();toast('البيانات اتحفظت');
   }).catch(function(e){toast(Backend.errorText(e));});
 }
 function saveEmergency(){
@@ -1719,6 +1765,7 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   })(st[i]);}
   tap('onlineSwitch',function(){setOnline(!S.online);});
   tap('dtBtn',dtNext);
+  tap('dtChat',function(){if(S.dtOrderId)openChat(S.dtOrderId);else toast('مفيش مشوار مفتوح');});
   tap('dtCall',function(){var o=S.dtOrder;if(o&&o.customerPhone)window.location.href='tel:'+o.customerPhone;else toast('مفيش رقم');});
   tap('custRideBtn',function(){setTab('home');});
   tap('saveProfile',saveProfile);
