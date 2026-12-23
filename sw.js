@@ -1,8 +1,10 @@
 /* مشوار — service worker بسيط: يخزّن واجهة التطبيق عشان يفتح أوفلاين */
-var CACHE = 'mishwar-v5';
+var CACHE = 'mishwar-v6';
 var ASSETS = [
   './',
   './index.html',
+  './backend.js',
+  './firebase-config.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
