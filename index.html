@@ -130,6 +130,44 @@ details.fare[open] summary::after{content:'–'}
 .su-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
 .greet{display:inline-block;font-size:11.5px;font-weight:700;color:var(--green-d);background:var(--green-soft);padding:4px 10px;border-radius:999px;margin-top:7px}
 .hide{display:none !important}
+/* ---------- tabs + bottom bar ---------- */
+body{padding-bottom:82px}
+.panel{display:none}
+.panel.on{display:block}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:1500;background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:flex;padding:7px 4px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(18,33,28,.07)}
+.tabbar button{flex:1;background:none;border:0;font-family:inherit;color:#8A968F;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;cursor:pointer;font-size:11px;font-weight:700}
+.tabbar button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--green)}
+.tabbar button.on svg{stroke-width:2.3}
+/* driver */
+.dcard{display:flex;gap:12px;align-items:center}
+.avatar{width:56px;height:56px;border-radius:18px;background:var(--green-soft);color:var(--green-d);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:0 0 auto}
+.dname{font-size:16px;font-weight:800}
+.dmeta{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px}
+.stars{color:#B57A12;font-weight:800;font-size:13px}
+.plate{display:inline-flex;align-items:center;gap:6px;background:#F6F1E7;border:1px solid var(--line);border-radius:10px;padding:4px 9px;font-weight:800;font-size:13px;margin-top:9px;letter-spacing:.5px}
+.state{display:flex;align-items:center;gap:9px;background:var(--green-soft);color:var(--green-d);border-radius:13px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:13px}
+.dotlive{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(11,110,79,.15);flex:0 0 auto}
+.actions{display:flex;gap:9px;margin-top:12px}
+.actions .btn{flex:1;text-decoration:none}
+.code{display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--line);margin-top:14px;padding-top:11px;font-size:13px;color:var(--muted);font-weight:700}
+.code b{font-size:17px;letter-spacing:1px;color:var(--ink)}
+.demo{background:#FDF6E6;border:1px solid #F0E3C4;color:#8A6A1F;font-size:11.5px;font-weight:700;border-radius:12px;padding:9px 11px;line-height:1.65;margin-top:12px}
+/* trips */
+.trip{background:#fff;border-radius:var(--radius);padding:13px;border:1px solid rgba(11,110,79,.07);box-shadow:0 8px 20px rgba(18,33,28,.05);margin-bottom:10px}
+.trip .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.trip .route{font-size:13.5px;font-weight:700;line-height:1.7}
+.trip .route .arw{color:var(--muted);font-weight:600;margin:0 5px}
+.trip .when{display:block;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:3px}
+.trip .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);text-align:right}
+.trip .facts{font-size:12px;color:var(--muted);font-weight:600;line-height:1.6}
+.trip .tprice{font-size:19px;font-weight:800;color:var(--green);display:block}
+.trip .del{background:#FBEFEA;color:var(--warn);border:0;border-radius:10px;padding:6px 11px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.empty{text-align:center;padding:26px 14px;color:var(--muted);font-size:13px;font-weight:600;line-height:1.8}
+.toast{position:fixed;bottom:96px;right:50%;transform:translateX(50%) translateY(10px);background:#16302A;color:#fff;font-size:12.5px;font-weight:700;padding:10px 16px;border-radius:999px;z-index:2500;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(50%) translateY(0)}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px;color:#33443D}
+.rowline:first-child{border-top:0}
 </style>
 </head>
 <body>
@@ -166,70 +204,114 @@ details.fare[open] summary::after{content:'–'}
     </div>
   </header>
 
-  <div class="card mapcard">
-    <div class="mapbox">
-      <div id="map"></div>
-      <div class="maptip" id="maptip">دوس على الخريطة تحدد نقطة الرحلة</div>
-    </div>
-    <div class="mapfoot">
-      <div class="attrib">الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · المسارات من OSRM</div>
-      <button class="btn ghost sm" id="resetBtn" type="button">مسح</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="seg">
-      <button type="button" data-target="pickup" class="on">نقطة الرحلة</button>
-      <button type="button" data-target="dest">الوجهة</button>
-    </div>
-    <div class="pt"><span class="dot a"></span><span class="lbl">من</span><span class="val empty" id="pickupTxt">حدد نقطة الرحلة على الخريطة</span></div>
-    <div class="pt"><span class="dot b"></span><span class="lbl">إلى</span><span class="val empty" id="destTxt">حدد الوجهة على الخريطة</span></div>
-  </div>
-
-  <div class="card">
-    <label class="fld" for="q">دوّر على مكان جوه مركز طما</label>
-    <div class="searchrow">
-      <input id="q" type="text" placeholder="مثال: طما، جزيرة طما، السلاموني" autocomplete="off">
-      <button class="btn pri" id="searchBtn" type="button">دوّر</button>
-    </div>
-    <div class="reslist" id="reslist"></div>
-    <div class="note">البحث محدود على مركز طما بس، والنتائج من OpenStreetMap.</div>
-  </div>
-
-  <div class="card">
-    <div class="sect" style="margin:0 0 8px"><h2>الطريق</h2><span class="hint" id="routeHint">مستني النقطتين</span></div>
-    <div class="chips">
-      <div class="chip">المسافة <b id="kmTxt">—</b> كم</div>
-      <div class="chip">الوقت <b id="minTxt">—</b> دقيقة</div>
-    </div>
-    <div class="status" id="status">حدد نقطة الرحلة والوجهة على الخريطة، والطريق الحقيقي هيظهر هنا.</div>
-    <div class="hide" id="manualWrap">
-      <div class="grid2">
-        <div><label class="fld" for="mKm">المسافة (كم)</label><input id="mKm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0"></div>
-        <div><label class="fld" for="mMin">الوقت (دقيقة)</label><input id="mMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+  <section class="panel on" id="panel-map">
+    <div class="card mapcard">
+      <div class="mapbox">
+        <div id="map"></div>
+        <div class="maptip" id="maptip">دوس على الخريطة تحدد نقطة الرحلة</div>
       </div>
-      <div class="note">لو الطريق مش راضي يجيب نتيجة، اكتب المسافة والوقت بنفسك والسعر هيتحسب على أرقامك.</div>
-    </div>
-    <button class="btn ghost sm" id="manualToggle" type="button" style="margin-top:10px">أو أدخل المسافة والوقت بنفسك</button>
-  </div>
-
-  <div class="card">
-    <div class="sect" style="margin:0 0 2px"><h2>السعر</h2><span class="hint" id="srcHint">—</span></div>
-    <div class="pricebox">
-      <div class="pricelbl">السعر المتوقع</div>
-      <div class="price" id="priceBig">—<span class="cur">جنيه</span></div>
-      <div class="pricesub" id="priceSub">حدد المشوار الأول</div>
+      <div class="mapfoot">
+        <div class="attrib">الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · المسارات من OSRM</div>
+        <button class="btn ghost sm" id="resetBtn" type="button">مسح</button>
+      </div>
     </div>
 
-    <div class="bd" id="breakdown"></div>
-
-    <div class="netbox hide" id="netBox">
-      <div class="k">صافي الكابتن بعد العمولة ١٥٪</div>
-      <div class="v" id="netVal">—</div>
+    <div class="card">
+      <div class="seg">
+        <button type="button" data-target="pickup" class="on">نقطة الرحلة</button>
+        <button type="button" data-target="dest">الوجهة</button>
+      </div>
+      <div class="pt"><span class="dot a"></span><span class="lbl">من</span><span class="val empty" id="pickupTxt">حدد نقطة الرحلة على الخريطة</span></div>
+      <div class="pt"><span class="dot b"></span><span class="lbl">إلى</span><span class="val empty" id="destTxt">حدد الوجهة على الخريطة</span></div>
     </div>
 
-    <details class="fare">
-      <summary>إعدادات السعر</summary>
+    <div class="card">
+      <label class="fld" for="q">دوّر على مكان جوه مركز طما</label>
+      <div class="searchrow">
+        <input id="q" type="text" placeholder="مثال: طما، جزيرة طما، السلاموني" autocomplete="off">
+        <button class="btn pri" id="searchBtn" type="button">دوّر</button>
+      </div>
+      <div class="reslist" id="reslist"></div>
+      <div class="note">البحث محدود على مركز طما بس، والنتائج من OpenStreetMap.</div>
+    </div>
+
+    <div class="card">
+      <div class="sect" style="margin:0 0 8px"><h2>الطريق</h2><span class="hint" id="routeHint">مستني النقطتين</span></div>
+      <div class="chips">
+        <div class="chip">المسافة <b id="kmTxt">—</b> كم</div>
+        <div class="chip">الوقت <b id="minTxt">—</b> دقيقة</div>
+      </div>
+      <div class="status" id="status">حدد نقطة الرحلة والوجهة على الخريطة، والطريق الحقيقي هيظهر هنا.</div>
+      <div class="hide" id="manualWrap">
+        <div class="grid2">
+          <div><label class="fld" for="mKm">المسافة (كم)</label><input id="mKm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0"></div>
+          <div><label class="fld" for="mMin">الوقت (دقيقة)</label><input id="mMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <div class="note">لو الطريق مش راضي يجيب نتيجة، اكتب المسافة والوقت بنفسك والسعر هيتحسب على أرقامك.</div>
+      </div>
+      <button class="btn ghost sm" id="manualToggle" type="button" style="margin-top:10px">أو أدخل المسافة والوقت بنفسك</button>
+    </div>
+
+    <div class="card">
+      <div class="sect" style="margin:0 0 2px"><h2>السعر</h2><span class="hint" id="srcHint">—</span></div>
+      <div class="pricebox">
+        <div class="pricelbl">السعر المتوقع</div>
+        <div class="price" id="priceBig">—<span class="cur">جنيه</span></div>
+        <div class="pricesub" id="priceSub">حدد المشوار الأول</div>
+      </div>
+      <div class="bd" id="breakdown"></div>
+      <div class="netbox hide" id="netBox">
+        <div class="k">صافي الكابتن بعد العمولة ١٥٪</div>
+        <div class="v" id="netVal">—</div>
+      </div>
+      <button class="btn pri" id="saveTripBtn" type="button" style="width:100%;margin-top:12px" disabled>احفظ المشوار</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-driver">
+    <div class="card">
+      <div class="dcard">
+        <div class="avatar">أ</div>
+        <div style="flex:1">
+          <div class="dname">أحمد عبد الرحمن</div>
+          <div class="dmeta">تويوتا كورولا أبيض · <span class="stars">٤.٩ ★</span></div>
+          <div class="plate">س و ج ٤٧٢١</div>
+        </div>
+      </div>
+      <div class="state"><span class="dotlive"></span> الكابتن في الطريق · بيوصلك بعد ٤ دقايق</div>
+      <div class="actions">
+        <a class="btn pri" id="callBtn" href="tel:+201000000000">اتصال</a>
+        <a class="btn ghost" id="msgBtn" href="https://wa.me/201000000000" target="_blank" rel="noopener">رسالة</a>
+      </div>
+      <div class="code"><span>كود المشوار</span><b>٤٧٢١</b></div>
+      <div class="demo">بيانات الكابتن دي تجريبية لحد ما ينضم سواقين حقيقيين على مشوار. الرقم والبيانات كلها مش حقيقية.</div>
+    </div>
+    <div class="card">
+      <div class="sect" style="margin:0 0 4px"><h2>عن الكابتن</h2></div>
+      <div class="rowline"><span>العربية</span><span>تويوتا كورولا ٢٠١٩ · أبيض</span></div>
+      <div class="rowline"><span>التقييم</span><span>٤.٩ ★ من ٣٢١ مشوار</span></div>
+      <div class="rowline"><span>المنطقة</span><span>مركز طما</span></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-trips">
+    <div class="sect" style="margin-top:4px"><h2>رحلاتي</h2><button class="btn ghost sm" id="clearTripsBtn" type="button">امسح الكل</button></div>
+    <div id="tripList"></div>
+  </section>
+
+  <section class="panel" id="panel-settings">
+    <div class="sect" style="margin-top:4px"><h2>بياناتك</h2><span class="hint">بتتحفظ على الجهاز</span></div>
+    <div class="card">
+      <label class="fld" for="setName">الاسم</label>
+      <input id="setName" type="text" autocomplete="name">
+      <label class="fld" for="setPhone" style="margin-top:11px">رقم التليفون</label>
+      <input id="setPhone" type="tel" inputmode="numeric" maxlength="14" dir="ltr" autocomplete="tel">
+      <div class="err" id="errSet"></div>
+      <button class="btn pri" id="saveProfileBtn" type="button" style="width:100%;margin-top:13px">احفظ بياناتي</button>
+    </div>
+
+    <div class="sect"><h2>أسعار المشوار</h2><span class="hint">بتتحفظ على الجهاز</span></div>
+    <div class="card">
       <div class="grid2">
         <div><label class="fld" for="fBase">رسوم البداية</label><input id="fBase" type="number" min="0" step="0.5" value="12"></div>
         <div><label class="fld" for="fKm">سعر الكيلو</label><input id="fKm" type="number" min="0" step="0.25" value="5.5"></div>
@@ -239,17 +321,42 @@ details.fare[open] summary::after{content:'–'}
       <div class="grid1">
         <div><label class="fld" for="fSurge">مضاعف الذروة</label><input id="fSurge" type="number" min="1" step="0.1" value="1"></div>
       </div>
-      <div class="note">العمولة ١٥٪ من السعر النهائي وثابتة. أي رقم تاني تقدر تغيّره والسعر بيتحرك فورًا.</div>
+      <div class="note">العمولة ١٥٪ من السعر النهائي وثابتة. أي رقم تاني تقدر تغيّره والسعر على الخريطة بيتحرك فورًا.</div>
       <button class="btn ghost sm" id="resetRates" type="button" style="margin-top:10px">رجّع الأرقام الأصلية</button>
-    </details>
-  </div>
+    </div>
 
-  <div class="foot">
-    <b>مشوار</b> · نسخة تجريبية للتجربة على مركز طما.<br>
-    الخريطة والبحث من OpenStreetMap و Nominatim، والمسارات من OSRM. الأسعار تقديرية وبتتغير مع المسافة والوقت.
-  </div>
+    <div class="sect"><h2>المشاوير المحفوظة</h2></div>
+    <div class="card">
+      <div class="rowline"><span>عدد المشاوير</span><b id="tripsCount">٠</b></div>
+      <button class="btn ghost sm" id="clearTripsBtn2" type="button" style="margin-top:11px">امسح كل المشاوير</button>
+    </div>
+
+    <div class="foot"><b>مشوار</b> · نسخة تجريبية لمركز طما.<br>الخريطة والبحث من OpenStreetMap و Nominatim، والمسارات من OSRM. الأسعار تقديرية.</div>
+  </section>
 
 </div>
+
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-tab="map" class="on">
+    <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    الخريطة
+  </button>
+  <button type="button" data-tab="driver">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M3.2 10.6h5.6M15.2 10.6h5.6M12 15.2V21"/></svg>
+    السواق
+  </button>
+  <button type="button" data-tab="trips">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.6V12l3.1 1.9"/></svg>
+    رحلاتي
+  </button>
+  <button type="button" data-tab="settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.3M12 18.7V21M4.2 7.5l2 1.1M17.8 15.4l2 1.1M4.2 16.5l2-1.1M17.8 8.6l2-1.1"/></svg>
+    الإعدادات
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
@@ -363,7 +470,7 @@ details.fare[open] summary::after{content:'–'}
     if(!vals){
       price.innerHTML='—<span class="cur">جنيه</span>';
       $('priceSub').textContent='حدد المشوار الأول';
-      bd.innerHTML='';net.classList.add('hide');$('srcHint').textContent='—';return;
+      bd.innerHTML='';net.classList.add('hide');$('srcHint').textContent='—';if($('saveTripBtn')){$('saveTripBtn').disabled=true;}return;
     }
     var f=fare(vals.km,vals.min);
     price.innerHTML=ar(f.total)+'<span class="cur">جنيه</span>';
@@ -383,6 +490,7 @@ details.fare[open] summary::after{content:'–'}
     bd.innerHTML=html;
     $('netVal').textContent=ar(f.net,2)+' جنيه';
     net.classList.remove('hide');
+    if($('saveTripBtn')){$('saveTripBtn').disabled=false;}
   }
 
   function doSearch(){
@@ -461,6 +569,7 @@ details.fare[open] summary::after{content:'–'}
   function applyUser(u){
     $('greet').textContent='أهلاً '+u.name;
     $('greet').classList.remove('hide');
+    if($('setName')){$('setName').value=u.name||'';$('setPhone').value=u.phone||'';}
     signup.classList.add('hide');
     setTimeout(function(){signup.style.display='none';map.invalidateSize();},260);
   }
@@ -470,14 +579,14 @@ details.fare[open] summary::after{content:'–'}
     if(!validPhone(phone)){showErr('errPhone','رقم مصري ١١ رقم ويبدأ بـ ٠١.');ok=false;}else{showErr('errPhone','');}
     if(!ok){return;}
     var u={name:name,phone:phone};
-    try{sessionStorage.setItem('mishwar_user',JSON.stringify(u));}catch(e){}
+    try{localStorage.setItem('mishwar_profile',JSON.stringify(u));}catch(e){}
     applyUser(u);
   }
   suPhone.addEventListener('input',function(){var p=normPhone(suPhone.value);if(suPhone.value!==p){suPhone.value=p;}});
   $('suBtn').addEventListener('click',submitSignup);
   [suName,suPhone].forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitSignup();}});});
   var savedUser=null;
-  try{savedUser=JSON.parse(sessionStorage.getItem('mishwar_user')||'null');}catch(e){}
+  try{savedUser=JSON.parse(localStorage.getItem('mishwar_profile')||'null');}catch(e){}
   if(savedUser&&savedUser.name){suName.value=savedUser.name;suPhone.value=savedUser.phone||'';applyUser(savedUser);}
 
   /* ---------- تثبيت التطبيق (PWA) ---------- */
@@ -486,7 +595,104 @@ details.fare[open] summary::after{content:'–'}
     if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(function(){});}
   }
 
-  window.__mishwar={map:map,state:state,setPoint:setPoint,render:render,fare:fare,routeNow:routeNow,submitSignup:submitSignup};
+
+  /* ---------- تخزين ---------- */
+  function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+  function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  var toastT=null;
+  function toast(msg){var el=$('toast');if(!el){return;}el.textContent=msg;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('show');},2400);}
+
+  /* ---------- التابات ---------- */
+  function setTab(name){
+    var ps=document.querySelectorAll('.panel');
+    for(var i=0;i<ps.length;i++){ps[i].classList.toggle('on',ps[i].id==='panel-'+name);}
+    var bs=document.querySelectorAll('.tabbar button');
+    for(var j=0;j<bs.length;j++){bs[j].classList.toggle('on',bs[j].getAttribute('data-tab')===name);}
+    window.scrollTo(0,0);
+    if(name==='map'){setTimeout(function(){map.invalidateSize();},60);}
+    if(name==='trips'||name==='settings'){renderTrips();}
+  }
+  var tbtns=document.querySelectorAll('.tabbar button');
+  for(var ti=0;ti<tbtns.length;ti++){(function(b){b.addEventListener('click',function(){setTab(b.getAttribute('data-tab'));});})(tbtns[ti]);}
+
+  /* ---------- الأسعار ---------- */
+  var RATE_IDS=['fBase','fKm','fMin','fFloor','fSurge'];
+  var RATE_DEF={fBase:12,fKm:5.5,fMin:0.5,fFloor:20,fSurge:1};
+  function loadRates(){
+    var r=lsGet('mishwar_rates',null);
+    if(r){RATE_IDS.forEach(function(id){if(r[id]!=null&&r[id]!==''){$(id).value=r[id];}});}
+  }
+  function saveRates(){
+    var r={};RATE_IDS.forEach(function(id){r[id]=$(id).value;});lsSet('mishwar_rates',r);
+  }
+
+  /* ---------- المشاوير ---------- */
+  function getTrips(){var t=lsGet('mishwar_trips',[]);return Object.prototype.toString.call(t)==='[object Array]'?t:[];}
+  function setTrips(t){lsSet('mishwar_trips',t);renderTrips();}
+  function ptLabel(ll){return ll?(ll.lat.toFixed(3)+', '+ll.lng.toFixed(3)):'—';}
+  function fmtDate(ms){
+    try{return new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}).format(new Date(ms));}
+    catch(e){return '';}
+  }
+  function renderTrips(){
+    var list=getTrips(),box=$('tripList');
+    if($('tripsCount')){$('tripsCount').textContent=ar(list.length);}
+    if(!box){return;}
+    if(!list.length){box.innerHTML='<div class="card empty">لسه مفيش مشاوير محفوظة.<br>احسب مشوار على الخريطة ودوس «احفظ المشوار».</div>';return;}
+    box.innerHTML=list.map(function(t){
+      return '<div class="trip">'+
+        '<div class="route">من <bdi dir="ltr">'+t.from+'</bdi> <span class="arw">←</span> إلى <bdi dir="ltr">'+t.to+'</bdi></div>'+
+        '<div class="when">'+fmtDate(t.at)+'</div>'+
+        '<div class="foot"><div><span class="tprice">'+ar(t.price)+' جنيه</span><span class="facts">'+ar(t.km,1)+' كم · '+ar(t.min)+' دقيقة · صافي الكابتن '+ar(t.net,2)+'</span></div>'+
+        '<button class="del" type="button" data-id="'+t.id+'">حذف</button></div>'+
+      '</div>';
+    }).join('');
+  }
+  function saveCurrentTrip(){
+    var vals=currentValues();
+    if(!vals){toast('حدد مشوار الأول');return;}
+    var f=fare(vals.km,vals.min);
+    var trip={id:'t'+Date.now()+Math.floor(Math.random()*1000),from:ptLabel(state.pickup),to:ptLabel(state.dest),km:+vals.km.toFixed(2),min:Math.round(vals.min),price:f.total,net:f.net,at:Date.now()};
+    var list=getTrips();list.unshift(trip);setTrips(list);
+    toast('اتحفظ المشوار في رحلاتي');
+  }
+  function deleteTrip(id){setTrips(getTrips().filter(function(t){return t.id!==id;}));toast('اتحذف المشوار');}
+  function clearTrips(){
+    if(!getTrips().length){toast('مفيش مشاوير محفوظة');return;}
+    if(window.confirm('تمسح كل المشاوير المحفوظة؟')){setTrips([]);toast('اتمسحت كل المشاوير');}
+  }
+  if($('saveTripBtn')){$('saveTripBtn').addEventListener('click',saveCurrentTrip);}
+  if($('clearTripsBtn')){$('clearTripsBtn').addEventListener('click',clearTrips);}
+  if($('clearTripsBtn2')){$('clearTripsBtn2').addEventListener('click',clearTrips);}
+  if($('tripList')){$('tripList').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('.del'):null;
+    if(b){deleteTrip(b.getAttribute('data-id'));}
+  });}
+
+  /* ---------- الإعدادات ---------- */
+  function saveProfile(){
+    var name=($('setName').value||'').trim(),phone=normPhone($('setPhone').value),ok=true;
+    if(name.length<2){$('errSet').textContent='اكتب اسمك (حرفين على الأقل).';$('errSet').classList.add('show');ok=false;}
+    else if(!validPhone(phone)){$('errSet').textContent='رقم مصري ١١ رقم ويبدأ بـ ٠١.';$('errSet').classList.add('show');ok=false;}
+    else{$('errSet').textContent='';$('errSet').classList.remove('show');}
+    if(!ok){return;}
+    var u={name:name,phone:phone};
+    lsSet('mishwar_profile',u);
+    $('setPhone').value=phone;
+    $('greet').textContent='أهلاً '+name;$('greet').classList.remove('hide');
+    toast('اتحفظت بياناتك');
+  }
+  if($('saveProfileBtn')){$('saveProfileBtn').addEventListener('click',saveProfile);}
+  if($('setPhone')){$('setPhone').addEventListener('input',function(){var p=normPhone($('setPhone').value);if($('setPhone').value!==p){$('setPhone').value=p;}});}
+  RATE_IDS.forEach(function(id){if($(id)){$(id).addEventListener('input',saveRates);}});
+  if($('resetRates')){$('resetRates').addEventListener('click',function(){RATE_IDS.forEach(function(id){$(id).value=RATE_DEF[id];});saveRates();render();toast('رجعت الأرقام الأصلية');});}
+
+  loadRates();
+  var prof0=lsGet('mishwar_profile',null);
+  if(prof0&&prof0.name&&$('setName')){$('setName').value=prof0.name;$('setPhone').value=prof0.phone||'';}
+  renderTrips();
+
+  window.__mishwar={map:map,state:state,setPoint:setPoint,render:render,fare:fare,routeNow:routeNow,submitSignup:submitSignup,setTab:setTab,getTrips:getTrips,saveCurrentTrip:saveCurrentTrip};
   refreshPoints();render();
   setTimeout(function(){map.invalidateSize();},350);
   window.addEventListener('resize',function(){map.invalidateSize();});
