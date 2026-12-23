@@ -1,5 +1,5 @@
 /* مشوار — service worker بسيط: يخزّن واجهة التطبيق عشان يفتح أوفلاين */
-var CACHE = 'mishwar-v3';
+var CACHE = 'mishwar-v4';
 var ASSETS = [
   './',
   './index.html',
