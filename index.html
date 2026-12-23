@@ -316,6 +316,41 @@ html[data-theme="dark"] .trip .p .g.b{background:#EAF1EE}
 .swrow .tx b{display:block;font-size:14px;font-weight:700}
 .swrow .tx span{display:block;font-size:11.5px;color:var(--muted)}
 
+/* ---------- negotiation ---------- */
+.negcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;box-shadow:var(--shadow)}
+.negrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px}
+.negrow .k{color:var(--muted);font-weight:700}
+.negrow .v{font-weight:800;font-variant-numeric:tabular-nums}
+.negrow.big .v{font-size:22px;color:var(--green);letter-spacing:-.5px}
+.stepper{display:flex;align-items:center;gap:10px;background:var(--card-2);border:1.5px solid var(--line);border-radius:16px;padding:8px;margin:8px 0}
+.stepper button{width:44px;height:44px;border-radius:13px;border:0;background:var(--card);color:var(--green);font-size:24px;font-weight:800;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);display:grid;place-items:center;line-height:1;flex:0 0 auto;transition:transform .12s}
+.stepper button:active{transform:scale(.94)}
+.stepper .mid{flex:1;text-align:center}
+.stepper .mid span{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.stepper .mid b{display:block;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1.15}
+.stepper .mid b small{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:0;margin-inline-start:3px}
+.negmsg{font-size:12px;font-weight:700;text-align:center;border-radius:11px;padding:7px 9px;background:var(--chip);color:var(--muted)}
+.negmsg.low{background:rgba(169,100,8,.12);color:var(--warn)}
+.negmsg.ok{background:var(--green-soft);color:var(--green)}
+.negmsg.bad{background:rgba(179,38,30,.1);color:var(--danger)}
+.bubble{max-width:78%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.45;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.bubble.me{background:linear-gradient(150deg,var(--green-2),var(--green));color:#fff;margin-inline-start:auto;border-bottom-left-radius:6px}
+.bubble.drv{background:var(--card);border:1px solid var(--line);border-bottom-right-radius:6px}
+.bubble .t{display:block;font-size:9.5px;opacity:.7;margin-top:3px}
+.chatwrap{display:flex;flex-direction:column;height:100%;min-height:0}
+.chatbody{flex:1;overflow-y:auto;padding:14px 16px}
+.chatfoot{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.chatfoot input{flex:1;background:var(--card-2);border:1.5px solid var(--line);border-radius:14px;padding:12px 13px;outline:none;min-width:0}
+.chatfoot button{width:46px;height:46px;border-radius:14px;border:0;background:var(--green);display:grid;place-items:center;flex:0 0 auto}
+.chatfoot button svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.plrow:last-child{border-bottom:0}
+.plrow .tx{flex:1;min-width:0}
+.plrow .tx b{display:block;font-size:13.5px}
+.plrow .tx span{display:block;font-size:11px;color:var(--muted);direction:ltr;text-align:right}
+.plrow .x{background:none;border:0;color:var(--muted);font-size:12px;font-weight:700;padding:6px 8px;border-radius:9px}
+.plrow .x:active{background:rgba(179,38,30,.1);color:var(--danger)}
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,14px);z-index:4000;background:rgba(18,33,28,.95);color:#fff;
   padding:11px 16px;border-radius:13px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
@@ -467,12 +502,9 @@ body.inflow .view{padding-bottom:0}
       </div>
       <div class="card">
         <p class="card-t">الأماكن المحفوظة</p>
-        <div class="srow"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></div>
-          <div class="tx"><b>بيتي</b><span id="placeHomeTx">مش متسجل</span></div>
-          <button class="btn sm ghost" data-setplace="home">تحديد</button></div>
-        <div class="srow"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/></svg></div>
-          <div class="tx"><b>الشغل</b><span id="placeWorkTx">مش متسجل</span></div>
-          <button class="btn sm ghost" data-setplace="work">تحديد</button></div>
+        <div id="placesList"></div>
+        <div style="height:12px"></div>
+        <button class="btn ghost" id="addPlaceBtn">أضف مكان جديد</button>
       </div>
       <div class="card">
         <p class="card-t">جهة اتصال للطوارئ</p>
@@ -491,6 +523,37 @@ body.inflow .view{padding-bottom:0}
         </div>
       </div>
       <div class="card">
+        <p class="card-t">التطبيق</p>
+        <div class="srow" style="padding-top:2px">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M5 19h14"/></svg></div>
+          <div class="tx"><b>ثبّت التطبيق</b><span>خليه على شاشة موبايلك زي أي تطبيق</span></div>
+          <button class="btn sm ghost" id="installBtn">تثبيت</button>
+        </div>
+        <div class="srow">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="M8.6 10.9l6.2-3.4M8.6 13.1l6.2 3.4"/></svg></div>
+          <div class="tx"><b>ادعي صاحبك</b><span>ابعتلهم لينك التطبيق</span></div>
+          <button class="btn sm ghost" id="inviteBtn">ابعت</button>
+        </div>
+        <div class="srow">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L4 20.5l1.2-3.7A8.5 8.5 0 1 1 20.5 12z"/><path d="M9 10c.6 2.2 2.4 4 4.6 4.6l1.2-1.2 2 .8"/></svg></div>
+          <div class="tx"><b>تواصل معنا</b><span>واتساب · 01018980882</span></div>
+          <a class="btn sm ghost" id="waBtn" href="https://wa.me/201018980882" target="_blank" rel="noopener">فتح</a>
+        </div>
+        <div class="srow">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></div>
+          <div class="tx"><b>عن التطبيق</b><span>مشوار · نسخة تجريبية لمركز طما</span></div>
+          <button class="btn sm ghost" id="aboutBtn">افتح</button>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-t">الحساب</p>
+        <div class="srow" style="border-bottom:0;padding-top:2px">
+          <div class="ic" style="background:rgba(179,38,30,.1)"><svg viewBox="0 0 24 24" style="stroke:var(--danger)"><path d="M15 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8"/><path d="M18 12H10"/><path d="M15.5 8.5L19 12l-3.5 3.5"/></svg></div>
+          <div class="tx"><b>تسجيل الخروج</b><span>هترجع لشاشة التسجيل — المشاوير المحفوظة بتفضل</span></div>
+          <button class="btn sm ghost" id="logoutBtn" style="color:var(--danger)">خروج</button>
+        </div>
+      </div>
+      <div class="card">
         <p class="card-t">الإدارة</p>
         <div class="srow" style="border-bottom:0;padding-top:2px">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></div>
@@ -498,7 +561,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · نسخة تجريبية لمركز طما · <span id="verTxt">v4</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · نسخة تجريبية لمركز طما · <span id="verTxt">v5</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -527,6 +590,16 @@ body.inflow .view{padding-bottom:0}
       </div>
       <p class="sect-t">نوع العربية <span class="badge demo">أسعار تجريبية</span></p>
       <div id="optList"></div>
+      <p class="sect-t">السعر والتفاوض</p>
+      <div class="negcard" style="margin-bottom:14px">
+        <div class="negrow"><span class="k">السعر المطلوب من الكابتن</span><span class="v" id="askVal">—</span></div>
+        <div class="stepper">
+          <button id="offerPlus" aria-label="زود عرضك">+</button>
+          <div class="mid"><span>عرضك انت</span><b id="offerVal">—<small>جنيه</small></b></div>
+          <button id="offerMinus" aria-label="قلل عرضك">−</button>
+        </div>
+        <div class="negmsg" id="negMsg">—</div>
+      </div>
       <p class="sect-t">طريقة الدفع</p>
       <div class="routecard" style="display:flex;align-items:center;gap:11px">
         <div class="ic" style="width:36px;height:36px;border-radius:12px;background:var(--green-soft);display:grid;place-items:center">
@@ -535,7 +608,34 @@ body.inflow .view{padding-bottom:0}
         <span class="badge ok">متاح</span>
       </div>
     </div>
-    <div class="stepfoot"><button class="btn primary" id="optConfirm">تأكيد المشوار · <span id="optPrice">—</span> جنيه</button></div>
+    <div class="stepfoot">
+      <button class="btn primary" id="optConfirm">ابعت عرضك للكابتن · <span id="optPrice">—</span> جنيه</button>
+      <p class="fine" style="margin-top:8px">الكابتن في النسخة دي محاكاة — الرد بيجي من التطبيق نفسه.</p>
+    </div>
+  </div>
+
+  <div class="step" id="s-negotiate">
+    <div class="topbar">
+      <button class="iconbtn" id="negBack" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="tt"><b>رد الكابتن</b><span id="negSub">—</span></div>
+      <span class="badge demo">محاكاة</span>
+    </div>
+    <div class="stepbody">
+      <div class="negcard">
+        <div class="negrow"><span class="k">السعر المطلوب</span><span class="v" id="nAsk">—</span></div>
+        <div class="negrow"><span class="k">عرضك</span><span class="v" id="nOffer">—</span></div>
+        <div class="negrow big"><span class="k" id="nCounterLbl">رد الكابتن</span><span class="v" id="nCounter">—</span></div>
+      </div>
+      <div class="negmsg" id="nMsg" style="margin-top:12px">—</div>
+      <p class="fine" style="margin-top:14px">رد الكابتن هنا محاكاة من التطبيق، مش شخص حقيقي بيتفاوض معاك.</p>
+    </div>
+    <div class="stepfoot">
+      <button class="btn primary" id="negAccept">اقبل العرض</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost" id="negRaise">ارفع عرضك وجرب تاني</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost" id="negCancel">إلغاء المشوار</button>
+    </div>
   </div>
 
   <div class="step" id="s-match">
@@ -685,6 +785,80 @@ body.inflow .view{padding-bottom:0}
   </div>
 </div>
 
+<!-- chat -->
+<div class="modal" id="chatModal">
+  <div class="panel" style="height:76vh;display:flex;flex-direction:column;padding-bottom:0">
+    <div class="grip"></div>
+    <div class="mhead"><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:40px;height:40px;font-size:16px">أ</div>
+      <div><b style="font-size:15px">أحمد عبد الرحمن</b><div style="font-size:11px;color:var(--muted)">كابتن المشوار · <span class="badge demo">تجريبي</span></div></div></div>
+      <button class="iconbtn" id="chatClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="chatwrap">
+      <div class="chatbody" id="chatBody"></div>
+      <div class="chatfoot"><input id="chatInput" placeholder="اكتب رسالة للكابتن…"><button id="chatSend" aria-label="إرسال"><svg viewBox="0 0 24 24"><path d="M4 12l16-7-7 16-2.4-6.6z"/></svg></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- about -->
+<div class="modal" id="aboutModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b>عن التطبيق</b><button class="iconbtn" id="aboutClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div style="display:flex;align-items:center;gap:12px;margin:12px 0 14px">
+      <div class="logo" style="width:52px;height:52px;border-radius:16px"><svg viewBox="0 0 24 24"><path d="M5 17h14M6 17l1.4-5.2A2 2 0 0 1 9.3 10h5.4a2 2 0 0 1 1.9 1.8L18 17"/><circle cx="8" cy="18.5" r="1.6"/><circle cx="16" cy="18.5" r="1.6"/><path d="M12 7V3"/></svg></div>
+      <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما · نسخة تجريبية</div></div>
+    </div>
+    <div class="card" style="box-shadow:none">
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v5</span></div>
+      <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
+      <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
+      <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
+    </div>
+    <p class="fine" style="text-align:right;margin-top:12px">كل الكباتن والطلبات والأرباح اللي جوه التطبيق تجريبية. مفيش كابتن حقيقي بيتفاوض ولا بيستلم مشاوير.</p>
+    <div style="height:12px"></div>
+    <a class="btn primary" href="https://wa.me/201018980882" target="_blank" rel="noopener">تواصل معنا على واتساب</a>
+  </div>
+</div>
+
+<!-- install help -->
+<div class="modal" id="installModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b>ثبّت مشوار على موبايلك</b><button class="iconbtn" id="installClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sub" style="margin:10px 0 12px">المتصفح مش بيسمح للتطبيق يفتح نافذة التثبيت لوحده دلوقتي. اعملها بإيدك في ثواني:</p>
+    <div class="card" style="box-shadow:none">
+      <p class="card-t">كروم على أندرويد</p>
+      <div class="negrow"><span class="k">١. دوس على ⋮ فوق يمين</span><span class="v"></span></div>
+      <div class="negrow"><span class="k">٢. اختار "تثبيت التطبيق" أو "إضافة للشاشة الرئيسية"</span><span class="v"></span></div>
+      <div class="negrow"><span class="k">٣. دوس "تثبيت"</span><span class="v"></span></div>
+    </div>
+    <div class="card" style="box-shadow:none">
+      <p class="card-t">سفاري على آيفون</p>
+      <div class="negrow"><span class="k">١. دوس على زرار المشاركة</span><span class="v"></span></div>
+      <div class="negrow"><span class="k">٢. اختار "إضافة إلى الشاشة الرئيسية"</span><span class="v"></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- add place -->
+<div class="modal" id="placeModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b>مكان جديد</b><button class="iconbtn" id="placeClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="field" style="margin-top:10px"><label for="plName">اسم المكان</label><input class="inp" id="plName" placeholder="مثلاً: بيت ماما"></div>
+    <div class="field"><label for="plSearch">دوّر على المكان في طما</label>
+      <div class="searchpill" style="padding:9px 12px">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="plSearch" placeholder="اسم الشارع أو المكان…">
+      </div>
+    </div>
+    <div class="list" id="plResults"></div>
+    <div style="height:12px"></div>
+    <button class="btn ghost" id="plFromMap">استخدم مكان الخريطة الحالي</button>
+    <p class="fine" style="margin-top:8px">اختار نتيجة من البحث، أو خد مكان الخريطة اللي واقف عليه دلوقتي.</p>
+  </div>
+</div>
+
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -719,6 +893,7 @@ var DRIVER={name:'أحمد عبد الرحمن',rating:4.9,car:'تويوتا ك�
 var S={
   role:'customer',profile:null,pickup:null,dest:null,km:0,min:0,route:null,src:'none',
   opt:'normal',phase:'',dtrip:null,rating:0,online:false,reqTimer:null,reqLeft:0,
+  ask:0,offer:0,counter:0,agreed:0,negPhase:'',
   etaTimer:null,progTimer:null,busy:false
 };
 
@@ -737,7 +912,22 @@ function fare(km,mn,mult){
 }
 function adminState(){var a=lsGet('mishwar_admin',null);return (a&&typeof a.orders==='boolean')?a:{orders:true};}
 function saveAdmin(a){lsSet('mishwar_admin',a);}
-function places(){var p=lsGet('mishwar_places',{})||{};return p;}
+function placesList(){
+  var l=lsGet('mishwar_places_v2',null);
+  if(l&&l.length!==undefined)return l;
+  var old=lsGet('mishwar_places',{})||{},out=[];
+  if(old.home)out.push({id:'p-home',name:'بيتي',lat:old.home.lat,lng:old.home.lng});
+  if(old.work)out.push({id:'p-work',name:'الشغل',lat:old.work.lat,lng:old.work.lng});
+  if(out.length)lsSet('mishwar_places_v2',out);
+  return out;
+}
+function savePlacesList(l){lsSet('mishwar_places_v2',l);}
+function savePlace(name,lat,lng){
+  var l=placesList();
+  l.push({id:'p'+Date.now(),name:name,lat:lat,lng:lng});
+  savePlacesList(l);renderPlaces();renderHome();
+  toast('المكان اتحفظ: '+name);
+}
 function recents(){var r=lsGet('mishwar_recent',[]);return Object.prototype.toString.call(r)==='[object Array]'?r:[];}
 function trips(){var t=lsGet('mishwar_trips',[]);return Object.prototype.toString.call(t)==='[object Array]'?t:[];}
 
@@ -790,7 +980,7 @@ function icon(kind,label){
   return L.divIcon({className:'',html:'<div class="pin '+kind+'">'+label+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
 }
 function initMap(){
-  if(map)return;
+  if(map||typeof L==='undefined')return;
   map=L.map('map',{zoomControl:false,attributionControl:false}).setView(CENTER,13);
   map.setMaxBounds([[TAMA.s-0.05,TAMA.w-0.05],[TAMA.n+0.05,TAMA.e+0.05]]);
   routeLayer=L.layerGroup().addTo(map);
@@ -803,7 +993,7 @@ function initMap(){
   setTimeout(function(){map.invalidateSize();},250);
 }
 function initDMap(){
-  if(dmap)return;
+  if(dmap||typeof L==='undefined')return;
   dmap=L.map('dmap',{zoomControl:false,attributionControl:false}).setView(CENTER,13);
   droute=L.layerGroup().addTo(dmap);
   applyTiles();
@@ -897,7 +1087,9 @@ function enterApp(){
   $('app').classList.remove('hide');
   S.profile=lsGet('mishwar_profile',null)||{name:'',phone:'',role:'customer'};
   S.role=S.profile.role||'customer';
-  initMap();applyRole();setTab('home');renderHome();renderTrips();renderDriver();fillSettings();locate();
+  try{initMap();}catch(e){}
+  applyRole();setTab('home');renderHome();renderTrips();renderDriver();fillSettings();
+  try{locate();}catch(e){}
 }
 function locate(){
   function fallback(){
@@ -925,14 +1117,14 @@ function setPickup(ll){
 /* ---------------- home ---------------- */
 function renderHome(){
   var chips=$('chips'),list=$('reslist');
-  var P=places(),R=recents();
+  var PL=placesList(),R=recents();
   var h='';
-  h+=chipHtml('بيتي','home',P.home);
-  h+=chipHtml('الشغل','work',P.work);
+  PL.slice(0,4).forEach(function(p){
+    h+='<button class="chip" data-pl="'+p.id+'"><svg viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.2"/></svg>'+esc(p.name)+'</button>';
+  });
+  if(PL.length<4)h+='<button class="chip" data-addplace="1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف مكان</button>';
   R.slice(0,3).forEach(function(r,i){h+='<button class="chip" data-recent="'+i+'"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'+esc(r.name)+'</button>';});
   chips.innerHTML=h;
-  var lb=$('locPill');
-  if(lb)lb.classList.toggle('demo',false);
   var out='';
   if(R.length){
     out+='<p class="sect-t">آخر الأماكن</p>';
@@ -944,13 +1136,6 @@ function renderHome(){
   wireChips();
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function chipHtml(label,key,place){
-  var has=!!place;
-  return '<button class="chip" data-place="'+key+'"><svg viewBox="0 0 24 24">'+(key==='home'
-    ?'<path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 10v9h11v-9"/>'
-    :'<path d="M4 8h16v11H4z"/><path d="M9 8V5h6v3"/>')+'</svg>'+label+
-    (has?'':' <span class="demo-tag">حدده</span>')+'</button>';
-}
 function resHtml(p,src,i){
   var sub=p.demo?'مكان تجريبي في طما':'';
   return '<button class="res" data-src="'+src+'" data-i="'+i+'"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg></span>'+
@@ -960,11 +1145,11 @@ function wireChips(){
   var cs=document.querySelectorAll('#chips .chip');
   for(var i=0;i<cs.length;i++){(function(b){
     b.addEventListener('click',function(){
-      var key=b.getAttribute('data-place');
-      if(key){
-        var P=places(),pl=P[key];
-        if(!pl){setPlace(key);return;}
-        chooseDest({name:pl.name||(key==='home'?'بيتي':'الشغل'),lat:pl.lat,lng:pl.lng});
+      if(b.getAttribute('data-addplace')){openPlaceModal();return;}
+      var pid=b.getAttribute('data-pl');
+      if(pid){
+        var pl=placesList().filter(function(x){return x.id===pid;})[0];
+        if(pl)chooseDest({name:pl.name,lat:pl.lat,lng:pl.lng});
         return;
       }
       var ri=parseInt(b.getAttribute('data-recent'),10);
@@ -981,13 +1166,50 @@ function wireChips(){
     });
   })(rs[j]);}
 }
-function setPlace(key){
-  var ll=map?map.getCenter():{lat:CENTER[0],lng:CENTER[1]};
-  var P=places();
-  P[key]={name:(key==='home'?'بيتي':'الشغل'),lat:ll.lat,lng:ll.lng};
-  lsSet('mishwar_places',P);
-  toast('اتحفظ مكان '+(key==='home'?'بيتي':'الشغل')+' من مكان الخريطة الحالي');
-  renderHome();fillSettings();
+function renderPlaces(){
+  var box=$('placesList');if(!box)return;
+  var l=placesList();
+  if(!l.length){box.innerHTML='<div class="empty" style="padding:16px 8px"><b>لسه مفيش أماكن</b><span>ضيف بيتك وشغلك وأي مكان بتروحه كتير.</span></div>';return;}
+  box.innerHTML=l.map(function(p){
+    return '<div class="plrow"><span class="ic" style="width:34px;height:34px;border-radius:11px;background:var(--green-soft);display:grid;place-items:center;flex:0 0 auto">'+
+      '<svg viewBox="0 0 24 24" style="width:17px;height:17px;stroke:var(--green);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.2"/></svg></span>'+
+      '<div class="tx"><b>'+esc(p.name)+'</b><span>'+p.lat.toFixed(4)+', '+p.lng.toFixed(4)+'</span></div>'+
+      '<button class="x" data-delplace="'+p.id+'">حذف</button></div>';
+  }).join('');
+  var ds=box.querySelectorAll('[data-delplace]');
+  for(var i=0;i<ds.length;i++){(function(b){
+    b.addEventListener('click',function(){
+      var id=b.getAttribute('data-delplace');
+      savePlacesList(placesList().filter(function(x){return x.id!==id;}));
+      renderPlaces();renderHome();toast('المكان اتحذف');
+    });
+  })(ds[i]);}
+}
+function openPlaceModal(){
+  $('plName').value='';$('plSearch').value='';$('plResults').innerHTML='';
+  $('placeModal').classList.add('on');
+}
+function placeSearch(){
+  var q=($('plSearch').value||'').trim();
+  if(!q){toast('اكتب اسم المكان');return;}
+  var box=$('plResults');
+  box.innerHTML='<div style="padding:10px 2px"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%;margin-top:8px"></div></div>';
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg&accept-language=ar&bounded=1&viewbox='+TAMA.w+','+TAMA.n+','+TAMA.e+','+TAMA.s+'&q='+encodeURIComponent(q);
+  fetch(url).then(function(r){return r.json();}).then(function(list){
+    if(!list||!list.length){box.innerHTML='<div class="empty" style="padding:14px"><b>مفيش نتائج جوه طما</b><span>جرب اسم تاني أو خد مكان الخريطة.</span></div>';return;}
+    box.innerHTML=list.map(function(it,i){
+      return '<button class="res" data-plr="'+i+'"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="tx"><b>'+esc(it.name||it.display_name.split(',')[0])+'</b><span>'+esc(it.display_name)+'</span></span></button>';
+    }).join('');
+    var bs=box.querySelectorAll('[data-plr]');
+    for(var i=0;i<bs.length;i++){(function(b2){
+      b2.addEventListener('click',function(){
+        var it=list[parseInt(b2.getAttribute('data-plr'),10)];
+        var nm=($('plName').value||'').trim()||it.name||it.display_name.split(',')[0];
+        savePlace(nm,parseFloat(it.lat),parseFloat(it.lon));
+        $('placeModal').classList.remove('on');
+      });
+    })(bs[i]);}
+  }).catch(function(){box.innerHTML='<div class="empty" style="padding:14px"><b>البحث مش شغال دلوقتي</b><span>استخدم مكان الخريطة الحالي.</span></div>';});
 }
 function addRecent(p){
   var R=recents().filter(function(r){return Math.abs(r.lat-p.lat)>1e-5||Math.abs(r.lng-p.lng)>1e-5;});
@@ -1094,8 +1316,32 @@ function selectOpt(k){
   var bs=$('optList').querySelectorAll('.opt');
   for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].getAttribute('data-opt')===k);
   var f=S.opts&&S.opts[k];
-  if(f)$('optPrice').textContent=ar(f.total);
+  if(f){
+    var changed=(S.ask!==f.total);
+    S.ask=f.total;
+    if(changed||!S.offer){S.offer=f.total;S.counter=0;S.negPhase='';}
+    if(S.offer>S.ask+200)S.offer=S.ask;
+  }
+  renderNeg();
   $('optSub').textContent=ar(S.km,1)+' كم · '+ar(Math.max(1,Math.round(S.min)))+' دقيقة';
+}
+function renderNeg(){
+  var ask=S.ask||0,off=S.offer||0;
+  if($('askVal'))$('askVal').textContent=ar(ask)+' جنيه';
+  if($('offerVal'))$('offerVal').innerHTML=ar(off)+' <small>جنيه</small>';
+  if($('optPrice'))$('optPrice').textContent=ar(off);
+  var m=$('negMsg');if(!m)return;
+  var d=off-ask;
+  if(d===0){m.className='negmsg';m.textContent='عرضك زي السعر المطلوب بالظبط';}
+  else if(d>0){m.className='negmsg ok';m.textContent='عرضك أعلى من المطلوب بـ '+ar(d)+' جنيه — الكابتن غالبًا هيقبل';}
+  else{m.className='negmsg low';m.textContent='عرضك أقل من المطلوب بـ '+ar(-d)+' جنيه — الكابتن ممكن يرد بعرض تاني';}
+}
+function stepOffer(d){
+  var v=(S.offer||0)+d;
+  if(v<5)v=5;if(v>999)v=999;
+  S.offer=v;
+  if(S.negPhase==='declined')S.negPhase='';
+  renderNeg();
 }
 function confirmRide(){
   if(!S.opts)return;
@@ -1103,8 +1349,45 @@ function confirmRide(){
   $('mTo').textContent=S.dest.name||'الوجهة';
   showStep('s-match');
   setTimeout(function(){
-    if($('s-match').classList.contains('on'))showDriver();
-  },2400);
+    if($('s-match').classList.contains('on'))negotiate();
+  },2000);
+}
+function negotiate(){
+  if(S.negPhase==='counter'){
+    if(S.offer>=S.counter){acceptOffer(S.offer);return;}
+    S.negPhase='declined';showNegotiate();return;
+  }
+  if(S.offer>=S.ask){acceptOffer(S.offer);return;}
+  var mid=Math.round((S.offer+S.ask)/2);
+  if(mid<=S.offer)mid=S.offer+1;
+  if(mid>=S.ask)mid=S.ask;
+  S.counter=mid;S.negPhase='counter';showNegotiate();
+}
+function showNegotiate(){
+  $('nAsk').textContent=ar(S.ask)+' جنيه';
+  $('nOffer').textContent=ar(S.offer)+' جنيه';
+  if(S.negPhase==='counter'){
+    $('negSub').textContent='الكابتن رد عليك بعرض';
+    $('nCounterLbl').textContent='رد الكابتن';
+    $('nCounter').textContent=ar(S.counter)+' جنيه';
+    $('nMsg').className='negmsg low';
+    $('nMsg').textContent='الكابتن مش موافق على '+ar(S.offer)+' جنيه، وبيطلب '+ar(S.counter)+' جنيه. اقبل، أو ارفع عرضك وجرب تاني.';
+    $('negAccept').textContent='اقبل '+ar(S.counter)+' جنيه';
+    $('negAccept').disabled=false;
+  }else{
+    $('negSub').textContent='الكابتن رفض العرض';
+    $('nCounterLbl').textContent='آخر رد';
+    $('nCounter').textContent='رفض';
+    $('nMsg').className='negmsg bad';
+    $('nMsg').textContent='عرضك '+ar(S.offer)+' جنيه لسه أقل من '+ar(S.counter)+' جنيه اللي الكابتن طلبه. ارفع عرضك وجرب تاني.';
+    $('negAccept').textContent='مفيش عرض مقبول';
+    $('negAccept').disabled=true;
+  }
+  showStep('s-negotiate');
+}
+function acceptOffer(v){
+  S.agreed=v;
+  showDriver();
 }
 function showDriver(){
   $('dName').textContent=DRIVER.name;
@@ -1146,8 +1429,9 @@ function startTrip(){
 function finishTrip(){
   clearInterval(S.progTimer);S.progTimer=null;
   var f=fare(S.km,S.min,S.opt==='ac'?AC_MULT:1);
+  f.agreed=(S.agreed||f.total);
   S.lastFare=f;
-  $('doneTotal').innerHTML=ar(f.total)+'<span class="cur">جنيه</span>';
+  $('doneTotal').innerHTML=ar(f.agreed)+'<span class="cur">جنيه</span>';
   $('doneSub').textContent=ar(S.km,1)+' كم · '+ar(Math.max(1,Math.round(S.min)))+' دقيقة · '+(S.opt==='ac'?'مكيف':'عادي');
   var rows='';
   rows+='<div class="kv"><span class="k">رسوم البداية</span><span class="v">'+ar(f.base,2)+'</span></div>';
@@ -1157,7 +1441,11 @@ function finishTrip(){
   if(f.surge!==1)rows+='<div class="kv"><span class="k">مضاعف الذروة ×'+ar(f.surge,1)+'</span><span class="v">'+ar(f.afterMin*f.surge,2)+'</span></div>';
   if(f.mult!==1)rows+='<div class="kv"><span class="k">مكيف (+'+ar(Math.round((f.mult-1)*100))+'٪)</span><span class="v">'+ar(f.afterMin*(f.mult-1),2)+'</span></div>';
   rows+='<div class="kv"><span class="k">طريقة الدفع</span><span class="v">كاش للكابتن</span></div>';
-  rows+='<div class="kv tot"><span class="k">الإجمالي</span><span class="v">'+ar(f.total)+' جنيه</span></div>';
+  if(f.agreed!==f.total){
+    rows+='<div class="kv"><span class="k">السعر المطلوب من الكابتن</span><span class="v">'+ar(f.total)+' جنيه</span></div>';
+    rows+='<div class="kv"><span class="k">السعر اللي اتفق عليه</span><span class="v" style="color:var(--green)">'+ar(f.agreed)+' جنيه</span></div>';
+  }
+  rows+='<div class="kv tot"><span class="k">الإجمالي</span><span class="v">'+ar(f.agreed)+' جنيه</span></div>';
   $('doneRows').innerHTML=rows;
   S.rating=0;
   var st=$('rateStars').querySelectorAll('button');
@@ -1172,11 +1460,11 @@ function saveDoneTrip(){
     id:'t'+Date.now(),ts:Date.now(),as:'customer',
     from:{name:S.pickup?S.pickup.name:'موقعك',lat:S.pickup?S.pickup.lat:CENTER[0],lng:S.pickup?S.pickup.lng:CENTER[1]},
     to:{name:S.dest?S.dest.name:'الوجهة',lat:S.dest?S.dest.lat:CENTER[0],lng:S.dest?S.dest.lng:CENTER[1]},
-    km:Math.round(f.km*10)/10,min:Math.round(f.min),opt:S.opt,total:f.total,comm:f.comm,net:f.net,rating:S.rating
+    km:Math.round(f.km*10)/10,min:Math.round(f.min),opt:S.opt,total:f.agreed,ask:f.total,comm:f.comm,net:f.net,rating:S.rating
   };
   var all=trips();all.unshift(t);lsSet('mishwar_trips',all);
   hideStage();
-  S.dest=null;S.km=0;S.min=0;S.route=null;S.opts=null;S.lastFare=null;
+  S.dest=null;S.km=0;S.min=0;S.route=null;S.opts=null;S.lastFare=null;S.agreed=0;S.offer=0;S.ask=0;S.counter=0;S.negPhase='';
   if(routeLayer)routeLayer.clearLayers();
   drawPoints();renderTrips();renderHome();
   if(map)map.setView(CENTER,14);
@@ -1369,13 +1657,27 @@ function tripHtml(t){
     '<div class="f"><span style="font-size:11.5px;color:var(--muted)">'+ar(t.km,1)+' كم · '+ar(t.min)+' دقيقة'+(t.opt==='ac'?' · مكيف':'')+'</span>'+
       '<span class="amt">'+ar(t.total)+'<small>جنيه</small></span></div>'+
     '<div class="f" style="border-top:0;padding-top:4px"><span>'+stars+'</span>'+
-      '<button class="del" data-del="'+t.id+'">حذف</button></div></div>';
+      '<span style="display:flex;gap:6px;align-items:center"><button class="btn sm ghost" style="padding:7px 10px;font-size:12px" data-again="'+t.id+'">اطلب تاني</button>'+
+      '<button class="del" data-del="'+t.id+'">حذف</button></span></div></div>';
 }
 function renderTrips(){
   var all=trips();
   $('tripsSub').textContent=all.length?ar(all.length)+' مشوار محفوظ':'كل مشوار خلصته محفوظ هنا';
   $('tripsEmpty').classList.toggle('hide',all.length>0);
   $('tripsList').innerHTML=all.map(tripHtml).join('');
+  var ag=$('tripsList').querySelectorAll('[data-again]');
+  for(var a=0;a<ag.length;a++){(function(b){
+    b.addEventListener('click',function(){
+      var t=trips().filter(function(x){return x.id===b.getAttribute('data-again');})[0];
+      if(!t)return;
+      S.pickup={name:t.from.name,lat:t.from.lat,lng:t.from.lng};
+      S.dest={name:t.to.name,lat:t.to.lat,lng:t.to.lng};
+      S.opts=null;S.offer=0;S.ask=0;S.counter=0;S.negPhase='';S.agreed=0;
+      setTab('home');drawPoints();
+      if(map){try{map.setView([S.pickup.lat,S.pickup.lng],14);}catch(e){}}
+      openOptions();
+    });
+  })(ag[a]);}
   var ds=$('tripsList').querySelectorAll('[data-del]');
   for(var i=0;i<ds.length;i++){(function(b){
     b.addEventListener('click',function(){
@@ -1391,9 +1693,7 @@ function fillSettings(){
   var p=S.profile||lsGet('mishwar_profile',null)||{name:'',phone:''};
   if($('stName'))$('stName').value=p.name||'';
   if($('stPhone'))$('stPhone').value=p.phone||'';
-  var P=places();
-  if($('placeHomeTx'))$('placeHomeTx').textContent=P.home?('متسجل · '+P.home.lat.toFixed(3)+', '+P.home.lng.toFixed(3)):'مش متسجل';
-  if($('placeWorkTx'))$('placeWorkTx').textContent=P.work?('متسجل · '+P.work.lat.toFixed(3)+', '+P.work.lng.toFixed(3)):'مش متسجل';
+  renderPlaces();
   var em=lsGet('mishwar_emergency',null);
   if($('emName'))$('emName').value=em&&em.name?em.name:'';
   if($('emPhone'))$('emPhone').value=em&&em.phone?em.phone:'';
@@ -1428,6 +1728,83 @@ function sos(){
   if(em&&em.phone){toast('بنتصل بـ '+(em.name||'جهة الاتصال'));window.location.href='tel:'+em.phone;return;}
   toast('مفيش جهة اتصال مسجلة — بنكلم ١٢٢');
   window.location.href='tel:122';
+}
+
+/* ---------------- account ---------------- */
+function logout(){
+  try{localStorage.removeItem('mishwar_profile');}catch(e){}
+  S.profile=null;S.role='customer';
+  S.dest=null;S.pickup=null;S.km=0;S.min=0;S.opts=null;S.agreed=0;S.offer=0;S.ask=0;
+  hideStage();
+  var m=$('adminModal');if(m)m.classList.remove('on');
+  if(routeLayer)routeLayer.clearLayers();
+  $('suName').value='';$('suPhone').value='';
+  errBox('suErr','');
+  document.querySelectorAll('#roleBox .role').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-role')==='customer');});
+  chosenRole='customer';
+  $('app').classList.add('hide');
+  $('signup').classList.remove('hide');
+  window.scrollTo(0,0);
+  toast('اتسجلت خروج — المشاوير المحفوظة زي ما هي');
+}
+
+/* ---------------- chat with driver (demo, local) ---------------- */
+function chatData(){
+  var c=lsGet('mishwar_chat',null);
+  if(!c||!c.length){
+    c=[{from:'driver',text:'أهلاً! أنا أحمد، في الطريق ليك. هكون عندك في ٤ دقايق.',ts:Date.now()}];
+    lsSet('mishwar_chat',c);
+  }
+  return c;
+}
+function renderChat(){
+  var c=chatData(),b=$('chatBody');if(!b)return;
+  b.innerHTML=c.map(function(m){
+    var d=new Date(m.ts);
+    return '<div class="bubble '+(m.from==='me'?'me':'drv')+'">'+esc(m.text)+'<span class="t">'+ar(pad2(d.getHours()))+':'+ar(pad2(d.getMinutes()))+'</span></div>';
+  }).join('');
+  b.scrollTop=b.scrollHeight;
+}
+function openChat(){renderChat();$('chatModal').classList.add('on');}
+function closeChat(){$('chatModal').classList.remove('on');}
+function sendChat(){
+  var v=($('chatInput').value||'').trim();
+  if(!v)return;
+  var c=chatData();c.push({from:'me',text:v,ts:Date.now()});lsSet('mishwar_chat',c);
+  $('chatInput').value='';renderChat();
+  setTimeout(function(){
+    var c2=chatData();
+    c2.push({from:'driver',text:'تمام يا فندم، مستنيك.',ts:Date.now()});
+    lsSet('mishwar_chat',c2);
+    if($('chatModal').classList.contains('on'))renderChat();
+  },1300);
+}
+
+/* ---------------- install / invite ---------------- */
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;});
+function showInstallHelp(){$('installModal').classList.add('on');}
+function installApp(){
+  if(deferredPrompt&&deferredPrompt.prompt){
+    var dp=deferredPrompt;deferredPrompt=null;
+    try{
+      var r=dp.prompt();
+      if(r&&r.then)r.then(function(){}).catch(function(){showInstallHelp();});
+      if(dp.userChoice&&dp.userChoice.then)dp.userChoice.then(function(){}).catch(function(){});
+      return;
+    }catch(e){showInstallHelp();return;}
+  }
+  showInstallHelp();
+}
+function appUrl(){return location.href.split('#')[0];}
+function inviteFriend(){
+  var text='جرّب مشوار — تطبيق مشاوير مركز طما';
+  if(navigator.share){navigator.share({title:'مشوار',text:text,url:appUrl()}).catch(function(){});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text+' '+appUrl()).then(function(){toast('اتنسخ اللينك — ابعته لأي حد');}).catch(function(){toast(appUrl());});
+    return;
+  }
+  toast(appUrl());
 }
 
 /* ---------------- admin ---------------- */
@@ -1516,8 +1893,31 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   });
   tap('saveProfile',saveProfile);
   tap('saveEm',saveEmergency);
-  var sp=document.querySelectorAll('[data-setplace]');
-  for(var k=0;k<sp.length;k++){(function(b){b.addEventListener('click',function(){setPlace(b.getAttribute('data-setplace'));});})(sp[k]);}
+  tap('offerMinus',function(){stepOffer(-5);});
+  tap('offerPlus',function(){stepOffer(5);});
+  tap('negBack',function(){showStep('s-opt');renderNeg();});
+  tap('negAccept',function(){if(S.negPhase==='counter')acceptOffer(S.counter);});
+  tap('negRaise',function(){showStep('s-opt');renderNeg();toast('زوّد عرضك وابعته تاني');});
+  tap('negCancel',function(){hideStage();toast('اتلغى المشوار');});
+  tap('dMsg',openChat);
+  tap('chatClose',closeChat);
+  tap('chatSend',sendChat);
+  if($('chatInput'))$('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendChat();}});
+  tap('installBtn',installApp);
+  tap('installClose',function(){$('installModal').classList.remove('on');});
+  tap('inviteBtn',inviteFriend);
+  tap('aboutBtn',function(){$('aboutModal').classList.add('on');});
+  tap('aboutClose',function(){$('aboutModal').classList.remove('on');});
+  tap('addPlaceBtn',openPlaceModal);
+  tap('placeClose',function(){$('placeModal').classList.remove('on');});
+  tap('plFromMap',function(){
+    var ll=map?map.getCenter():{lat:CENTER[0],lng:CENTER[1]};
+    var nm=($('plName').value||'').trim()||'مكان على الخريطة';
+    savePlace(nm,ll.lat,ll.lng);
+    $('placeModal').classList.remove('on');
+  });
+  if($('plSearch'))$('plSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();placeSearch();}});
+  tap('logoutBtn',logout);
   tap('openAdmin',openAdmin);
   tap('adminClose',closeAdmin);
   tap('adminExit',closeAdmin);
