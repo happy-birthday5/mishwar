@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B6E4F">
+<title>مشوار · حاسبة السعر · مركز طما</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230B6E4F%27/%3E%3Ccircle cx=%2720%27 cy=%2740%27 r=%275%27 fill=%27white%27/%3E%3Ccircle cx=%2744%27 cy=%2724%27 r=%275%27 fill=%27white%27/%3E%3Cpath d=%27M20 40 L44 24%27 stroke=%27white%27 stroke-width=%274%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --green:#0B6E4F; --green-d:#08523B; --green-soft:#E7F1EC;
+  --sand:#F3EDE1; --card:#FFFFFF; --ink:#12211C; --muted:#6C7A74;
+  --line:#E8E0D2; --warn:#B4471F; --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Cairo',-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif;
+  background:var(--sand); color:var(--ink); -webkit-font-smoothing:antialiased;
+  font-size:15px; line-height:1.55;
+}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 34px}
+/* header */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 12px}
+.logo{font-size:30px;font-weight:800;color:var(--green);letter-spacing:-.5px;line-height:1.1}
+.sub{font-size:13px;color:var(--muted);margin-top:2px;font-weight:600}
+.pill{background:var(--green-soft);color:var(--green-d);font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap}
+/* cards */
+.card{background:var(--card);border-radius:var(--radius);padding:14px;border:1px solid rgba(11,110,79,.07);box-shadow:0 8px 20px rgba(18,33,28,.055);margin-bottom:12px}
+.sect{display:flex;align-items:center;justify-content:space-between;margin:18px 3px 8px}
+.sect h2{font-size:14.5px;font-weight:800;margin:0;color:var(--ink)}
+.sect .hint{font-size:11.5px;color:var(--muted);font-weight:600}
+/* map */
+.mapcard{padding:0;overflow:hidden;position:relative}
+.mapbox{position:relative}
+#map{height:clamp(270px,44vh,400px);width:100%;background:#DCE7E1;z-index:1}
+.maptip{position:absolute;bottom:10px;right:50%;transform:translateX(50%);z-index:400;background:rgba(18,33,28,.86);color:#fff;font-size:11.5px;font-weight:600;padding:7px 13px;border-radius:999px;text-align:center;backdrop-filter:blur(4px);line-height:1.45;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+.mapfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid var(--line)}
+.attrib{font-size:10.5px;color:var(--muted);line-height:1.4}
+.attrib a{color:var(--muted)}
+/* pins */
+.pin{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.28)}
+.pin.a{background:var(--green)}
+.pin.b{background:#16302A}
+/* segmented */
+.seg{display:flex;gap:6px;background:#F5F0E6;border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:700;color:var(--muted);padding:8px 6px;border-radius:10px;cursor:pointer;transition:.15s}
+.seg button.on{background:#fff;color:var(--green);box-shadow:0 2px 6px rgba(18,33,28,.1)}
+.seg button.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle;background:var(--green)}
+/* points */
+.pt{display:flex;align-items:center;gap:10px;padding:7px 0}
+.pt + .pt{border-top:1px dashed var(--line)}
+.dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+.dot.a{background:var(--green)} .dot.b{background:#16302A}
+.pt .lbl{font-size:12.5px;color:var(--muted);font-weight:700;min-width:74px}
+.pt .val{font-size:13px;font-weight:600;flex:1;color:var(--ink);word-break:break-word}
+.pt .val.empty{color:#A9B3AE;font-weight:500}
+/* inputs & buttons */
+label.fld{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=number],input[type=tel]{
+  width:100%;font-family:inherit;font-size:15px;color:var(--ink);background:#FBF7EF;
+  border:1px solid var(--line);border-radius:13px;padding:11px 12px;outline:none;
+}
+input[type=number]{text-align:center;font-weight:700}
+input:focus{border-color:var(--green);background:#fff}
+.searchrow{display:flex;gap:8px;align-items:stretch}
+.searchrow input{flex:1}
+.btn{font-family:inherit;font-size:14px;font-weight:700;border:0;border-radius:13px;padding:11px 16px;cursor:pointer;transition:.15s;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--green);color:#fff}
+.btn.pri:active{background:var(--green-d)}
+.btn.ghost{background:#F1EBDF;color:var(--ink)}
+.btn.sm{font-size:12px;padding:7px 12px;border-radius:11px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.note{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+/* search results */
+.reslist{margin-top:10px;display:none;flex-direction:column;gap:6px}
+.reslist.show{display:flex}
+.res{display:block;width:100%;text-align:right;font-family:inherit;background:#F8F4EA;border:1px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer;color:var(--ink)}
+.res b{display:block;font-size:13px;font-weight:700}
+.res span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+/* route chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#F6F1E7;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.chip b{color:var(--green);font-size:15px}
+.status{font-size:12.5px;font-weight:600;color:var(--muted);margin-top:8px}
+.status.err{color:var(--warn)}
+.status.ok{color:var(--green)}
+/* fare */
+details.fare{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+details.fare summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--green);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.fare summary::-webkit-details-marker{display:none}
+details.fare summary::after{content:'+';font-size:18px;font-weight:700;color:var(--muted)}
+details.fare[open] summary::after{content:'–'}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+.grid1{display:grid;grid-template-columns:1fr;gap:9px;margin-top:9px}
+.pricebox{text-align:center;padding:6px 0 2px}
+.pricelbl{font-size:12.5px;font-weight:700;color:var(--muted)}
+.price{font-size:50px;font-weight:800;color:var(--green);line-height:1.05;letter-spacing:-1.5px;display:flex;align-items:baseline;justify-content:center;gap:5px}
+.price .cur{font-size:17px;font-weight:700;color:var(--green);letter-spacing:0;margin-inline-start:5px}
+.pricesub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.bd{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;padding:5.5px 0;color:#33443D}
+.row .k{color:var(--muted);font-weight:600}
+.row .v{font-weight:700;white-space:nowrap}
+.row.total{border-top:1px dashed var(--line);margin-top:4px;padding-top:8px;font-size:14.5px}
+.row.total .k{color:var(--ink);font-weight:800}
+.row.total .v{color:var(--ink);font-weight:800}
+.netbox{margin-top:11px;background:var(--green-soft);border-radius:14px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center}
+.netbox .k{font-size:12.5px;font-weight:700;color:var(--green-d)}
+.netbox .v{font-size:19px;font-weight:800;color:var(--green-d)}
+.foot{text-align:center;font-size:11px;color:var(--muted);line-height:1.6;padding:6px 10px 0}
+.foot b{color:#4C5C55}
+/* signup */
+.signup{position:fixed;inset:0;z-index:3000;background:var(--sand);display:flex;flex-direction:column;overflow-y:auto;transition:opacity .25s}
+.signup.hide{opacity:0;pointer-events:none}
+.su-hero{background:linear-gradient(160deg,#0B6E4F,#08503A);color:#fff;padding:46px 22px 30px;border-radius:0 0 26px 26px;flex:0 0 auto}
+.su-logo{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.su-tag{font-size:13.5px;opacity:.88;margin-top:5px;font-weight:600}
+.su-body{flex:1;padding:18px 18px 26px;display:flex;flex-direction:column;justify-content:center}
+.su-card{background:#fff;border-radius:20px;padding:20px 16px;border:1px solid rgba(11,110,79,.08);box-shadow:0 10px 26px rgba(18,33,28,.09)}
+.su-card h1{font-size:22px;margin:0 0 5px;font-weight:800}
+.su-sub{font-size:12.5px;color:var(--muted);margin:0 0 4px;line-height:1.65}
+.err{font-size:11.5px;color:var(--warn);font-weight:700;margin-top:5px;display:none}
+.err.show{display:block}
+.btn.big{width:100%;font-size:16px;padding:14px;border-radius:15px;margin-top:18px}
+.su-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6}
+.greet{display:inline-block;font-size:11.5px;font-weight:700;color:var(--green-d);background:var(--green-soft);padding:4px 10px;border-radius:999px;margin-top:7px}
+.hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="signup" id="signup">
+  <div class="su-hero">
+    <div class="su-logo">مشوار</div>
+    <div class="su-tag">مشاويرك جوه مركز طما، بسعر واضح</div>
+  </div>
+  <div class="su-body">
+    <div class="su-card">
+      <h1>يلا نبدأ</h1>
+      <p class="su-sub">اكتب اسمك ورقم تليفونك، وهتدخل على الخريطة على طول.</p>
+      <label class="fld" for="suName">الاسم</label>
+      <input id="suName" type="text" placeholder="اسمك" autocomplete="name">
+      <div class="err" id="errName"></div>
+      <label class="fld" for="suPhone" style="margin-top:12px">رقم التليفون</label>
+      <input id="suPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" maxlength="14" dir="ltr" autocomplete="tel">
+      <div class="err" id="errPhone"></div>
+      <button class="btn pri big" id="suBtn" type="button">يلا نبدأ</button>
+      <div class="su-note">الاسم والرقم بيفضلوا على الجهاز في الجلسة دي بس. مفيش سيرفر ولا تسجيل.</div>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+
+  <header class="hd">
+    <div>
+      <div class="logo">مشوار</div>
+      <div class="sub">حاسبة السعر · مركز طما</div>
+    </div>
+    <div style="text-align:center">
+      <div class="pill">نسخة تجريبية</div>
+      <div class="greet hide" id="greet"></div>
+    </div>
+  </header>
+
+  <div class="card mapcard">
+    <div class="mapbox">
+      <div id="map"></div>
+      <div class="maptip" id="maptip">دوس على الخريطة تحدد نقطة الرحلة</div>
+    </div>
+    <div class="mapfoot">
+      <div class="attrib">الخريطة © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · المسارات من OSRM</div>
+      <button class="btn ghost sm" id="resetBtn" type="button">مسح</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="seg">
+      <button type="button" data-target="pickup" class="on">نقطة الرحلة</button>
+      <button type="button" data-target="dest">الوجهة</button>
+    </div>
+    <div class="pt"><span class="dot a"></span><span class="lbl">من</span><span class="val empty" id="pickupTxt">حدد نقطة الرحلة على الخريطة</span></div>
+    <div class="pt"><span class="dot b"></span><span class="lbl">إلى</span><span class="val empty" id="destTxt">حدد الوجهة على الخريطة</span></div>
+  </div>
+
+  <div class="card">
+    <label class="fld" for="q">دوّر على مكان جوه مركز طما</label>
+    <div class="searchrow">
+      <input id="q" type="text" placeholder="مثال: طما، جزيرة طما، السلاموني" autocomplete="off">
+      <button class="btn pri" id="searchBtn" type="button">دوّر</button>
+    </div>
+    <div class="reslist" id="reslist"></div>
+    <div class="note">البحث محدود على مركز طما بس، والنتائج من OpenStreetMap.</div>
+  </div>
+
+  <div class="card">
+    <div class="sect" style="margin:0 0 8px"><h2>الطريق</h2><span class="hint" id="routeHint">مستني النقطتين</span></div>
+    <div class="chips">
+      <div class="chip">المسافة <b id="kmTxt">—</b> كم</div>
+      <div class="chip">الوقت <b id="minTxt">—</b> دقيقة</div>
+    </div>
+    <div class="status" id="status">حدد نقطة الرحلة والوجهة على الخريطة، والطريق الحقيقي هيظهر هنا.</div>
+    <div class="hide" id="manualWrap">
+      <div class="grid2">
+        <div><label class="fld" for="mKm">المسافة (كم)</label><input id="mKm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0"></div>
+        <div><label class="fld" for="mMin">الوقت (دقيقة)</label><input id="mMin" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="note">لو الطريق مش راضي يجيب نتيجة، اكتب المسافة والوقت بنفسك والسعر هيتحسب على أرقامك.</div>
+    </div>
+    <button class="btn ghost sm" id="manualToggle" type="button" style="margin-top:10px">أو أدخل المسافة والوقت بنفسك</button>
+  </div>
+
+  <div class="card">
+    <div class="sect" style="margin:0 0 2px"><h2>السعر</h2><span class="hint" id="srcHint">—</span></div>
+    <div class="pricebox">
+      <div class="pricelbl">السعر المتوقع</div>
+      <div class="price" id="priceBig">—<span class="cur">جنيه</span></div>
+      <div class="pricesub" id="priceSub">حدد المشوار الأول</div>
+    </div>
+
+    <div class="bd" id="breakdown"></div>
+
+    <div class="netbox hide" id="netBox">
+      <div class="k">صافي الكابتن بعد العمولة ١٥٪</div>
+      <div class="v" id="netVal">—</div>
+    </div>
+
+    <details class="fare">
+      <summary>إعدادات السعر</summary>
+      <div class="grid2">
+        <div><label class="fld" for="fBase">رسوم البداية</label><input id="fBase" type="number" min="0" step="0.5" value="12"></div>
+        <div><label class="fld" for="fKm">سعر الكيلو</label><input id="fKm" type="number" min="0" step="0.25" value="5.5"></div>
+        <div><label class="fld" for="fMin">سعر الدقيقة</label><input id="fMin" type="number" min="0" step="0.25" value="0.5"></div>
+        <div><label class="fld" for="fFloor">الحد الأدنى للسعر</label><input id="fFloor" type="number" min="0" step="1" value="20"></div>
+      </div>
+      <div class="grid1">
+        <div><label class="fld" for="fSurge">مضاعف الذروة</label><input id="fSurge" type="number" min="1" step="0.1" value="1"></div>
+      </div>
+      <div class="note">العمولة ١٥٪ من السعر النهائي وثابتة. أي رقم تاني تقدر تغيّره والسعر بيتحرك فورًا.</div>
+      <button class="btn ghost sm" id="resetRates" type="button" style="margin-top:10px">رجّع الأرقام الأصلية</button>
+    </details>
+  </div>
+
+  <div class="foot">
+    <b>مشوار</b> · نسخة تجريبية للتجربة على مركز طما.<br>
+    الخريطة والبحث من OpenStreetMap و Nominatim، والمسارات من OSRM. الأسعار تقديرية وبتتغير مع المسافة والوقت.
+  </div>
+
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  'use strict';
+  var AR='٠١٢٣٤٥٦٧٨٩';
+  function ar(v,d){d=d||0;var n=Number(v);if(!isFinite(n))return '—';return n.toFixed(d).replace(/[0-9]/g,function(c){return AR[+c];});}
+  function $(id){return document.getElementById(id);}
+
+  /* مركز طما: صندوق يغطي المدينة والقرى حوالينها */
+  var BOX={n:27.03,s:26.79,w:31.28,e:31.60};
+  var state={pickup:null,dest:null,target:'pickup',route:null,source:'none',manual:{km:null,min:null}};
+
+  var map=L.map('map',{center:[26.9056,31.4359],zoom:13,minZoom:11,maxZoom:18,attributionControl:false,
+    maxBounds:L.latLngBounds([BOX.s,BOX.w],[BOX.n,BOX.e]).pad(0.25),maxBoundsViscosity:0.8});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  var routeLayer=L.layerGroup().addTo(map);
+  var mA=null,mB=null;
+
+  function icon(kind,label){return L.divIcon({className:'',html:'<div class="pin '+kind+'">'+label+'</div>',iconSize:[30,30],iconAnchor:[15,15]});}
+  function fmtLL(ll){return '<span dir="ltr">'+ll.lat.toFixed(4)+', '+ll.lng.toFixed(4)+'</span>';}
+
+  function refreshPoints(){
+    var b=document.querySelectorAll('.seg button');
+    for(var i=0;i<b.length;i++){b[i].classList.toggle('on',b[i].getAttribute('data-target')===state.target);}
+    if(!state.pickup){$('maptip').textContent='دوس على الخريطة تحدد نقطة الرحلة';}
+    else if(!state.dest){$('maptip').textContent='دوس تاني تحدد الوجهة';}
+    else{$('maptip').textContent='دوس على الخريطة تحرك النقطة المختارة';}
+  }
+
+  function setPoint(which,ll){
+    state[which]=ll;
+    if(which==='pickup'){
+      if(mA){mA.setLatLng(ll);}else{mA=L.marker(ll,{icon:icon('a','١'),draggable:true}).addTo(map);}
+      mA.off('dragend').on('dragend',function(e){state.pickup=e.target.getLatLng();$('pickupTxt').innerHTML=fmtLL(state.pickup);routeNow();});
+      $('pickupTxt').innerHTML=fmtLL(ll);$('pickupTxt').classList.remove('empty');
+      if(!state.dest){state.target='dest';}
+    }else{
+      if(mB){mB.setLatLng(ll);}else{mB=L.marker(ll,{icon:icon('b','٢'),draggable:true}).addTo(map);}
+      mB.off('dragend').on('dragend',function(e){state.dest=e.target.getLatLng();$('destTxt').innerHTML=fmtLL(state.dest);routeNow();});
+      $('destTxt').innerHTML=fmtLL(ll);$('destTxt').classList.remove('empty');
+    }
+    refreshPoints();
+    if(state.pickup&&state.dest){routeNow();}
+  }
+
+  map.on('click',function(e){setPoint(state.target,e.latlng);});
+
+  function setStatus(msg,cls){var s=$('status');s.textContent=msg;s.className='status'+(cls?' '+cls:'');}
+
+  function drawRoute(){
+    routeLayer.clearLayers();
+    if(!state.route)return;
+    var pts=state.route.coords.map(function(c){return [c[1],c[0]];});
+    L.polyline(pts,{color:'#0B6E4F',weight:6,opacity:0.92,lineJoin:'round',lineCap:'round'}).addTo(routeLayer);
+    L.polyline(pts,{color:'#7FD3B6',weight:2,opacity:0.8,dashArray:'1,7',lineJoin:'round'}).addTo(routeLayer);
+    try{map.fitBounds(L.latLngBounds(pts).pad(0.18),{animate:false});}catch(e){}
+  }
+
+  function routeNow(){
+    if(!state.pickup||!state.dest)return;
+    var a=state.pickup,b=state.dest;
+    setStatus('بجيب الطريق من OSRM…','');$('routeHint').textContent='بيحسب…';
+    var url='https://router.project-osrm.org/route/v1/driving/'+a.lng+','+a.lat+';'+b.lng+','+b.lat+'?overview=full&geometries=geojson';
+    var ctrl=new AbortController();var t=setTimeout(function(){ctrl.abort();},16000);
+    fetch(url,{signal:ctrl.signal}).then(function(r){return r.json();}).then(function(d){
+      clearTimeout(t);
+      if(!d||d.code!=='Ok'||!d.routes||!d.routes.length){throw new Error('no route');}
+      var r=d.routes[0];
+      state.route={km:r.distance/1000,min:r.duration/60,coords:r.geometry.coordinates};
+      state.source='route';
+      drawRoute();
+      $('kmTxt').textContent=ar(state.route.km,1);
+      $('minTxt').textContent=ar(Math.max(1,Math.round(state.route.min)));
+      $('routeHint').textContent='طريق حقيقي على الطرق';
+      setStatus('الطريق اتحسب من OSRM على الطرق الحقيقية.','ok');
+      $('manualWrap').classList.add('hide');
+      $('mKm').value=state.route.km.toFixed(1);
+      $('mMin').value=String(Math.max(1,Math.round(state.route.min)));
+      render();
+    }).catch(function(){
+      clearTimeout(t);
+      state.route=null;
+      state.source=(state.manual.km!=null&&state.manual.min!=null)?'manual':'none';
+      $('kmTxt').textContent='—';$('minTxt').textContent='—';
+      $('routeHint').textContent='الطريق مش متاح';
+      setStatus('مش قادر أجيب الطريق دلوقتي (الخدمة مش بترد). جرب تاني، أو اكتب المسافة والوقت بنفسك تحت.','err');
+      $('manualWrap').classList.remove('hide');
+      render();
+    });
+  }
+
+  function num(id,def){var v=parseFloat($(id).value);return isFinite(v)?v:def;}
+  function fare(km,mn){
+    var base=num('fBase',12),pkm=num('fKm',5.5),pmin=num('fMin',0.5),floor=num('fFloor',20),surge=Math.max(1,num('fSurge',1));
+    var kmCost=pkm*km,minCost=pmin*mn,sub=base+kmCost+minCost;
+    var afterMin=Math.max(sub,floor),floorUsed=sub<floor;
+    var total=Math.round(afterMin*surge);
+    var comm=Math.round(total*0.15*100)/100;
+    var net=Math.round((total-comm)*100)/100;
+    return {base:base,pkm:pkm,pmin:pmin,floor:floor,surge:surge,km:km,min:mn,kmCost:kmCost,minCost:minCost,sub:sub,afterMin:afterMin,floorUsed:floorUsed,total:total,comm:comm,net:net};
+  }
+
+  function currentValues(){
+    if(state.source==='route'&&state.route){return {km:state.route.km,min:state.route.min};}
+    if(state.source==='manual'&&state.manual.km!=null&&state.manual.min!=null){return {km:state.manual.km,min:state.manual.min};}
+    return null;
+  }
+
+  function render(){
+    var vals=currentValues(),bd=$('breakdown'),price=$('priceBig'),net=$('netBox');
+    if(!vals){
+      price.innerHTML='—<span class="cur">جنيه</span>';
+      $('priceSub').textContent='حدد المشوار الأول';
+      bd.innerHTML='';net.classList.add('hide');$('srcHint').textContent='—';return;
+    }
+    var f=fare(vals.km,vals.min);
+    price.innerHTML=ar(f.total)+'<span class="cur">جنيه</span>';
+    $('priceSub').textContent=ar(vals.km,1)+' كم · '+ar(Math.round(vals.min))+' دقيقة';
+    $('srcHint').textContent=(state.source==='route')?'أرقام الطريق':'أرقامك';
+    if(state.source==='manual'){$('kmTxt').textContent=ar(vals.km,1);$('minTxt').textContent=ar(Math.round(vals.min));}
+    var rows=[];
+    rows.push(['رسوم البداية',ar(f.base,2)]);
+    rows.push(['المسافة '+ar(f.km,1)+' كم × '+ar(f.pkm,2),ar(f.kmCost,2)]);
+    rows.push(['الوقت '+ar(Math.round(f.min))+' دقيقة × '+ar(f.pmin,2),ar(f.minCost,2)]);
+    rows.push(['المجموع',ar(f.sub,2)]);
+    if(f.floorUsed){rows.push(['الحد الأدنى للسعر',ar(f.floor,2)]);}
+    if(f.surge!==1){rows.push(['مضاعف الذروة ×'+ar(f.surge,1),ar(f.afterMin*f.surge,2)]);}
+    var html=rows.map(function(r){return '<div class="row"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';}).join('');
+    html+='<div class="row total"><span class="k">السعر النهائي</span><span class="v">'+ar(f.total)+' جنيه</span></div>';
+    html+='<div class="row"><span class="k">العمولة ١٥٪</span><span class="v">'+ar(f.comm,2)+' جنيه</span></div>';
+    bd.innerHTML=html;
+    $('netVal').textContent=ar(f.net,2)+' جنيه';
+    net.classList.remove('hide');
+  }
+
+  function doSearch(){
+    var q=$('q').value.trim(),box=$('reslist');
+    if(!q){box.innerHTML='<div class="note" style="margin:0">اكتب اسم مكان الأول.</div>';box.classList.add('show');return;}
+    $('searchBtn').disabled=true;
+    var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg&accept-language=ar&bounded=1&viewbox='+BOX.w+','+BOX.n+','+BOX.e+','+BOX.s+'&q='+encodeURIComponent(q);
+    fetch(url).then(function(r){return r.json();}).then(function(list){
+      $('searchBtn').disabled=false;box.innerHTML='';
+      if(!list||!list.length){box.innerHTML='<div class="note" style="margin:0">مفيش نتائج جوه مركز طما. جرب اسم تاني أو دوس على الخريطة.</div>';box.classList.add('show');return;}
+      list.forEach(function(it){
+        var b=document.createElement('button');b.type='button';b.className='res';
+        var nb=document.createElement('b'),sb=document.createElement('span');
+        nb.textContent=it.name||it.display_name.split(',')[0];
+        sb.textContent=it.display_name;
+        b.appendChild(nb);b.appendChild(sb);
+        b.addEventListener('click',function(){
+          var ll=L.latLng(parseFloat(it.lat),parseFloat(it.lon));
+          setPoint(state.target,ll);map.setView(ll,Math.max(map.getZoom(),15));
+          box.classList.remove('show');box.innerHTML='';
+        });
+        box.appendChild(b);
+      });
+      box.classList.add('show');
+    }).catch(function(){
+      $('searchBtn').disabled=false;
+      box.innerHTML='<div class="note" style="margin:0">البحث مش شغال دلوقتي. تقدر تحدد النقطتين بالدوس على الخريطة.</div>';box.classList.add('show');
+    });
+  }
+
+  function resetAll(){
+    state.pickup=null;state.dest=null;state.target='pickup';state.route=null;state.source='none';state.manual={km:null,min:null};
+    if(mA){map.removeLayer(mA);mA=null;}if(mB){map.removeLayer(mB);mB=null;}
+    routeLayer.clearLayers();
+    $('pickupTxt').textContent='حدد نقطة الرحلة على الخريطة';$('pickupTxt').classList.add('empty');
+    $('destTxt').textContent='حدد الوجهة على الخريطة';$('destTxt').classList.add('empty');
+    $('kmTxt').textContent='—';$('minTxt').textContent='—';
+    $('mKm').value='';$('mMin').value='';
+    $('manualWrap').classList.add('hide');$('routeHint').textContent='مستني النقطتين';
+    setStatus('حدد نقطة الرحلة والوجهة على الخريطة، والطريق الحقيقي هيظهر هنا.','');
+    map.setView([26.9056,31.4359],13);
+    refreshPoints();render();
+  }
+
+  $('resetBtn').addEventListener('click',resetAll);
+  $('searchBtn').addEventListener('click',doSearch);
+  $('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSearch();}});
+  var segs=document.querySelectorAll('.seg button');
+  for(var i=0;i<segs.length;i++){(function(b){b.addEventListener('click',function(){state.target=b.getAttribute('data-target');refreshPoints();});})(segs[i]);}
+  $('manualToggle').addEventListener('click',function(){$('manualWrap').classList.toggle('hide');});
+  ['mKm','mMin'].forEach(function(id){
+    $(id).addEventListener('input',function(){
+      var km=parseFloat($('mKm').value),mn=parseFloat($('mMin').value);
+      state.manual.km=isFinite(km)?km:null;state.manual.min=isFinite(mn)?mn:null;
+      state.source=(state.manual.km!=null&&state.manual.min!=null)?'manual':'none';
+      render();
+    });
+  });
+  ['fBase','fKm','fMin','fFloor','fSurge'].forEach(function(id){$(id).addEventListener('input',render);});
+  $('resetRates').addEventListener('click',function(){
+    $('fBase').value='12';$('fKm').value='5.5';$('fMin').value='0.5';$('fFloor').value='20';$('fSurge').value='1';render();
+  });
+
+
+  /* ---------- شاشة الدخول ---------- */
+  var signup=$('signup'),suName=$('suName'),suPhone=$('suPhone');
+  function normPhone(v){
+    v=(v||'').replace(/[^0-9+]/g,'');
+    if(v.indexOf('+20')===0){v='0'+v.slice(3);}
+    else if(v.indexOf('0020')===0){v='0'+v.slice(4);}
+    else if(v.indexOf('20')===0&&v.length===12){v='0'+v.slice(2);}
+    return v;
+  }
+  function validPhone(v){return /^01[0125][0-9]{8}$/.test(v);}
+  function showErr(id,msg){var e=$(id);if(msg){e.textContent=msg;e.classList.add('show');}else{e.textContent='';e.classList.remove('show');}}
+  function applyUser(u){
+    $('greet').textContent='أهلاً '+u.name;
+    $('greet').classList.remove('hide');
+    signup.classList.add('hide');
+    setTimeout(function(){signup.style.display='none';map.invalidateSize();},260);
+  }
+  function submitSignup(){
+    var name=(suName.value||'').trim(),phone=normPhone(suPhone.value),ok=true;
+    if(name.length<2){showErr('errName','اكتب اسمك (حرفين على الأقل).');ok=false;}else{showErr('errName','');}
+    if(!validPhone(phone)){showErr('errPhone','رقم مصري ١١ رقم ويبدأ بـ ٠١.');ok=false;}else{showErr('errPhone','');}
+    if(!ok){return;}
+    var u={name:name,phone:phone};
+    try{sessionStorage.setItem('mishwar_user',JSON.stringify(u));}catch(e){}
+    applyUser(u);
+  }
+  suPhone.addEventListener('input',function(){var p=normPhone(suPhone.value);if(suPhone.value!==p){suPhone.value=p;}});
+  $('suBtn').addEventListener('click',submitSignup);
+  [suName,suPhone].forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitSignup();}});});
+  var savedUser=null;
+  try{savedUser=JSON.parse(sessionStorage.getItem('mishwar_user')||'null');}catch(e){}
+  if(savedUser&&savedUser.name){suName.value=savedUser.name;suPhone.value=savedUser.phone||'';applyUser(savedUser);}
+
+  /* ---------- تثبيت التطبيق (PWA) ---------- */
+  if(location.protocol==='http:'||location.protocol==='https:'){
+    var mf=document.createElement('link');mf.rel='manifest';mf.href='./manifest.webmanifest';document.head.appendChild(mf);
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(function(){});}
+  }
+
+  window.__mishwar={map:map,state:state,setPoint:setPoint,render:render,fare:fare,routeNow:routeNow,submitSignup:submitSignup};
+  refreshPoints();render();
+  setTimeout(function(){map.invalidateSize();},350);
+  window.addEventListener('resize',function(){map.invalidateSize();});
+})();
+</script>
+</body>
+</html>
