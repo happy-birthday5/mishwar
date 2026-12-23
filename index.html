@@ -418,7 +418,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v6</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v9</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -514,9 +514,10 @@ body.inflow .view{padding-bottom:0}
         <p class="card-t">بياناتك</p>
         <div class="field" style="margin-top:0"><label for="stName">الاسم</label><input class="inp" id="stName"></div>
         <div class="field"><label for="stPhone">الموبايل</label><input class="inp" id="stPhone" inputmode="tel"></div>
-        <div class="grid2" id="carFields">
-          <div class="field"><label for="stCar">العربية</label><input class="inp" id="stCar" placeholder="تويوتا كورولا أبيض"></div>
-          <div class="field"><label for="stPlate">اللوحة</label><input class="inp" id="stPlate" placeholder="س و ج 4721"></div>
+        <div class="srow hide" id="carRow" style="border-bottom:0">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 16.5h16M5.2 16.5l1.3-4.8A1.8 1.8 0 0 1 8.2 10.4h7.6a1.8 1.8 0 0 1 1.7 1.3l1.3 4.8"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg></div>
+          <div class="tx"><b>بيانات العربية</b><span id="carSummary">مش مكتملة</span></div>
+          <button class="btn sm ghost" id="carRowBtn">تعديل</button>
         </div>
         <div style="height:12px"></div>
         <button class="btn" id="saveProfile">حفظ البيانات</button>
@@ -574,7 +575,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="logoutBtn" style="color:var(--danger)">خروج</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card hide" id="adminCard">
         <p class="card-t">الإدارة</p>
         <div class="srow" style="border-bottom:0;padding-top:2px">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></div>
@@ -582,7 +583,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v6</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v9</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -684,7 +685,7 @@ body.inflow .view{padding-bottom:0}
     <div class="topbar"><div class="tt"><b>بندور على كابتن</b><span>ثواني وهتلاقي كابتن قريب منك</span></div></div>
     <div class="center">
       <div class="spinner"></div>
-      <b style="font-size:17px">بندور على أقرب كابتن…</b>
+      <b style="font-size:17px" id="mTitle">بندور على أقرب كابتن…</b>
       <span style="color:var(--muted);font-size:13px;max-width:250px">مشوار من <span id="mFrom">موقعك</span> لـ <span id="mTo">الوجهة</span></span>
     </div>
     <div class="stepfoot"><button class="btn ghost" id="matchCancel">إلغاء</button></div>
@@ -707,6 +708,13 @@ body.inflow .view{padding-bottom:0}
         </div>
         <div class="eta" id="dEta">الكابتن يوصل خلال <span id="dEtaVal">٤</span> دقايق</div>
         <div class="prog"><i id="dProg" style="width:6%"></i></div>
+        <div id="carBox" class="hide" style="margin-top:10px">
+          <img id="carPhoto" alt="صورة العربية" style="width:100%;height:132px;object-fit:cover;border-radius:14px;display:block">
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px">
+            <span id="carTypeTxt" style="color:var(--muted)"></span>
+            <span id="carColorTxt" style="color:var(--muted)"></span>
+          </div>
+        </div>
         <div class="actions">
           <button class="btn ghost" id="dCall"><svg viewBox="0 0 24 24"><path d="M6 4h3l1.6 4-2 1.4a12 12 0 0 0 6 6l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4 6.2 2 2 0 0 1 6 4z"/></svg>اتصال</button>
           <button class="btn ghost" id="dMsg"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>رسالة</button>
@@ -852,7 +860,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v6</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v9</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -883,6 +891,30 @@ body.inflow .view{padding-bottom:0}
   </div>
 </div>
 
+<!-- driver car -->
+<div class="modal" id="carModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b>بيانات العربية</b><button class="iconbtn" id="carClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sub" style="margin:8px 0 12px">لازم تكملها قبل ما تنزل على الخط، والزبون بيشوفها قبل ما يركب.</p>
+    <div class="grid2">
+      <div class="field" style="margin-top:0"><label for="carPlate">رقم اللوحة</label><input class="inp" id="carPlate" placeholder="س و ج 4721"></div>
+      <div class="field" style="margin-top:0"><label for="carType">نوع العربية</label><input class="inp" id="carType" placeholder="تويوتا كورولا"></div>
+    </div>
+    <div class="field"><label for="carColor">اللون</label><input class="inp" id="carColor" placeholder="أبيض"></div>
+    <div class="field">
+      <label>صورة العربية</label>
+      <input type="file" id="carFile" accept="image/*" style="display:none">
+      <button class="btn ghost" id="carPick">صوّر العربية أو اختار صورة من المعرض</button>
+      <img id="carPrev" alt="" class="hide" style="width:100%;height:150px;object-fit:cover;border-radius:14px;margin-top:10px">
+    </div>
+    <div class="err" id="carErr"></div>
+    <div style="height:12px"></div>
+    <button class="btn primary" id="carSave">حفظ بيانات العربية</button>
+    <p class="fine" style="margin-top:8px">الصورة بتتصغّر وبتتضغط قبل الحفظ، وبتتخزن جوه قاعدة البيانات.</p>
+  </div>
+</div>
+
 <!-- add place -->
 <div class="modal" id="placeModal">
   <div class="panel">
@@ -908,7 +940,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v6 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v9 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -1093,6 +1125,7 @@ function enterApp(profile){
   try{initMap();}catch(e){}
   applyRole();setTab('home');renderHome();fillSettings();loadTrips();renderDriver();
   try{locate();}catch(e){}
+  if(S.role==='driver'&&!carComplete())setTimeout(function(){openCarModal();toast('كمّل بيانات العربية الأول');},700);
   watchOpenOrders();
   resumeActive();
 }
@@ -1324,6 +1357,7 @@ function postOrder(){
     order.id=id;
     pushHistory(order,'customer');
     Backend.setActive(S.user.uid,id).catch(function(){});
+    if($('mTitle'))$('mTitle').textContent='بندور على أقرب كابتن…';
     $('mFrom').textContent=order.from.name;$('mTo').textContent=order.to.name;
     showStep('s-match');
     watchOrder(id);
@@ -1385,12 +1419,9 @@ function pendingSummary(o,by){
     createdAt:o.createdAt||Date.now(),by:by};
 }
 function showPendingMsg(o){
-  var t=document.querySelector('#s-match .center b');
-  if(t)t.textContent='الطلب في انتظار موافقة الإدارة';
-  var sp=document.querySelector('#s-match .center span');
-  if(sp)sp.textContent='الإدارة بتراجع الطلب والسعر — هيوصلك القرار هنا على طول.';
-  $('mFrom').textContent=(o.from&&o.from.name)||'';
-  $('mTo').textContent=(o.to&&o.to.name)||'';
+  if($('mTitle'))$('mTitle').textContent='الطلب في انتظار موافقة الإدارة';
+  if($('mFrom'))$('mFrom').textContent=(o.from&&o.from.name)||'';
+  if($('mTo'))$('mTo').textContent=(o.to&&o.to.name)||'';
   showStep('s-match');
 }
 function raiseOffer(){
@@ -1417,6 +1448,7 @@ function showDriverCard(o,arrived){
   $('dPlate').textContent=o.driverPlate||'—';
   $('dRate').textContent='★ '+(o.driverRating?ar(o.driverRating,1):'—');
   $('dAv').textContent=(o.driverName||'ك').charAt(0);
+  loadCarPublic(o.driverId);
   $('dProg').style.width=arrived?'96%':'45%';
   $('dEta').innerHTML=arrived?'<b>الكابتن وصل</b> · مستنيك':'الكابتن في الطريق ليك';
   $('dArrive').textContent=arrived?'ابدأ المشوار':'وصلت — مستني';
@@ -1459,6 +1491,7 @@ function closeDone(){
 
 /* ---------------- driver side ---------------- */
 function setOnline(v){
+  if(v&&S.role==='driver'&&!carComplete()){openCarModal();toast('كمّل بيانات العربية الأول عشان تنزل على الخط');return;}
   S.online=v;
   Backend.saveUser(S.user.uid,{online:v}).catch(function(){});
   renderDriver();
@@ -1528,7 +1561,7 @@ function acceptOrder(id,list){
   var o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
   Backend.updateOrder(id,{
     driverId:S.user.uid,driverName:S.profile.name||'',driverPhone:S.profile.phone||'',
-    driverCar:S.profile.car||'',driverPlate:S.profile.plate||'',
+    driverCar:(S.profile.car&&S.profile.car.type)||'',driverPlate:(S.profile.car&&S.profile.car.plate)||'',
     status:'pending',agreed:null,updatedAt:Date.now()
   }).then(function(){
     Backend.closeOpen(id).catch(function(){});
@@ -1546,7 +1579,7 @@ function counterOrder(id,list){
   if(c>=Number(o.ask))c=Number(o.ask);
   Backend.updateOrder(id,{
     driverId:S.user.uid,driverName:S.profile.name||'',driverPhone:S.profile.phone||'',
-    driverCar:S.profile.car||'',driverPlate:S.profile.plate||'',
+    driverCar:(S.profile.car&&S.profile.car.type)||'',driverPlate:(S.profile.car&&S.profile.car.plate)||'',
     status:'countered',counter:c,updatedAt:Date.now()
   }).then(function(){
     Backend.setActive(S.user.uid,id).catch(function(){});
@@ -1632,9 +1665,8 @@ function fillSettings(){
   if($('stName'))$('stName').value=p.name||'';
   if($('stPhone'))$('stPhone').value=p.phone||'';
   if($('stEmail'))$('stEmail').value=p.email||(S.user?S.user.email:'');
-  if($('stCar'))$('stCar').value=p.car||'';
-  if($('stPlate'))$('stPlate').value=p.plate||'';
-  if($('carFields'))$('carFields').classList.toggle('hide',S.role!=='driver');
+  if($('carRow'))$('carRow').classList.toggle('hide',S.role!=='driver');
+  if($('carSummary'))$('carSummary').textContent=carText();
   var em=lsGet('mishwar_emergency',null);
   if($('emName'))$('emName').value=em&&em.name?em.name:'';
   if($('emPhone'))$('emPhone').value=em&&em.phone?em.phone:'';
@@ -1660,15 +1692,84 @@ function saveProfile(){
   var n=($('stName').value||'').trim(),p=($('stPhone').value||'').replace(/[^0-9]/g,'');
   if(n.length<2){toast('اكتب اسم صح');return;}
   if(!validPhone(p)){toast('رقم الموبايل مش صح');return;}
-  var car=($('stCar')&&$('stCar').value||'').trim(),plate=($('stPlate')&&$('stPlate').value||'').trim();
-  Backend.saveUser(S.user.uid,{name:n,phone:p,car:car,plate:plate}).then(function(){
-    S.profile.name=n;S.profile.phone=p;S.profile.car=car;S.profile.plate=plate;applyRole();toast('البيانات اتحفظت');
+  Backend.saveUser(S.user.uid,{name:n,phone:p}).then(function(){
+    S.profile.name=n;S.profile.phone=p;applyRole();toast('البيانات اتحفظت');
   }).catch(function(e){toast(Backend.errorText(e));});
 }
 function saveEmergency(){
   var n=($('emName').value||'').trim(),p=($('emPhone').value||'').replace(/[^0-9]/g,'');
   if(!n||!validPhone(p)){toast('اكتب اسم ورقم صح');return;}
   lsSet('mishwar_emergency',{name:n,phone:p});toast('جهة الاتصال اتحفظت');
+}
+
+/* ---------------- driver car ---------------- */
+function carOf(){return (S.profile&&S.profile.car)||null;}
+function carComplete(){var c=carOf();return !!(c&&c.plate&&c.type&&c.color&&c.photo);}
+function carText(){
+  var c=carOf();
+  if(!c||!c.plate)return 'مش مكتملة';
+  return (c.type||'')+' · '+(c.color||'')+' · '+(c.plate||'');
+}
+function readCarPhoto(file,cb){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=640,w=img.width,h=img.height;
+      if(w>=h&&w>max){h=Math.round(h*max/w);w=max;}
+      else if(h>w&&h>max){w=Math.round(w*max/h);h=max;}
+      var c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      var q=0.6,data=c.toDataURL('image/jpeg',q),tries=0;
+      while(data.length>150*1024&&tries<4){q-=0.12;if(q<0.25)break;data=c.toDataURL('image/jpeg',q);tries++;}
+      if(data.length>150*1024){cb(null,'الصورة كبيرة أوي حتى بعد الضغط. جرّب صورة تانية أو صوّر من بعيد شوية.');return;}
+      cb(data,null);
+    };
+    img.onerror=function(){cb(null,'مش قادر أقرا الصورة دي.');};
+    img.src=fr.result;
+  };
+  fr.onerror=function(){cb(null,'مش قادر أقرا الملف.');};
+  fr.readAsDataURL(file);
+}
+function openCarModal(){
+  var c=carOf()||{};
+  $('carPlate').value=c.plate||'';
+  $('carType').value=c.type||'';
+  $('carColor').value=c.color||'';
+  S.carPhoto=c.photo||null;
+  var pv=$('carPrev');
+  if(S.carPhoto){pv.src=S.carPhoto;pv.classList.remove('hide');}else{pv.classList.add('hide');pv.removeAttribute('src');}
+  errBox('carErr','');
+  $('carModal').classList.add('on');
+}
+function saveCar(){
+  var plate=($('carPlate').value||'').trim(),type=($('carType').value||'').trim(),color=($('carColor').value||'').trim();
+  if(plate.length<2){errBox('carErr','اكتب رقم اللوحة.');return;}
+  if(type.length<2){errBox('carErr','اكتب نوع العربية.');return;}
+  if(color.length<2){errBox('carErr','اكتب لون العربية.');return;}
+  if(!S.carPhoto){errBox('carErr','لازم صورة للعربية.');return;}
+  var car={plate:plate,type:type,color:color,photo:S.carPhoto};
+  Backend.saveCar(S.user.uid,car,(S.profile&&S.profile.name)||'')
+    .then(function(){
+      S.profile.car=car;
+      $('carModal').classList.remove('on');
+      fillSettings();toast('بيانات العربية اتحفظت');
+    })
+    .catch(function(e){errBox('carErr',Backend.errorText(e));});
+}
+function loadCarPublic(uid){
+  var box=$('carBox');if(!box||!uid)return;
+  box.classList.add('hide');
+  Backend.getDriverPublic(uid).then(function(d){
+    if(!d||!d.car)return;
+    var c=d.car;
+    if($('dPlate'))$('dPlate').textContent=c.plate||'—';
+    if($('carTypeTxt'))$('carTypeTxt').textContent=c.type||'';
+    if($('carColorTxt'))$('carColorTxt').textContent=c.color||'';
+    if(c.photo&&$('carPhoto')){$('carPhoto').src=c.photo;$('carPhoto').style.display='block';}
+    else if($('carPhoto')){$('carPhoto').style.display='none';}
+    box.classList.remove('hide');
+  }).catch(function(){});
 }
 
 /* ---------------- owner panel ---------------- */
@@ -1910,6 +2011,20 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   tap('inviteBtn',inviteFriend);
   tap('aboutBtn',function(){$('aboutModal').classList.add('on');});
   tap('aboutClose',function(){$('aboutModal').classList.remove('on');});
+  tap('carRowBtn',openCarModal);
+  tap('carClose',function(){$('carModal').classList.remove('on');});
+  tap('carPick',function(){$('carFile').click();});
+  if($('carFile'))$('carFile').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    errBox('carErr','');
+    readCarPhoto(f,function(data,err){
+      if(err){errBox('carErr',err);return;}
+      S.carPhoto=data;
+      $('carPrev').src=data;$('carPrev').classList.remove('hide');
+      toast('الصورة اتجهزت ('+Math.round(data.length/1024)+' كيلوبايت)');
+    });
+  });
+  tap('carSave',saveCar);
   tap('ratesBtn',openAdmin);
   tap('openAdmin',openAdmin);
   tap('adminClose',closeAdmin);
@@ -1952,6 +2067,7 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
         Backend.isAdmin(u.uid).then(function(ok){
           S.isAdmin=!!ok;
           var t=$('tabOwner');if(t)t.classList.toggle('hide',!S.isAdmin);
+          var ac=$('adminCard');if(ac)ac.classList.toggle('hide',!S.isAdmin);
           if(S.isAdmin&&S.profile&&S.profile.role!=='driver'){/* المالك بيشوف لوحته */ }
         }).catch(function(){});
         if(!was){S.entered=true;enterApp(p);}

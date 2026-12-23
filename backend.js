@@ -96,6 +96,17 @@
     return db.ref('admins/' + uid).get().then(function (s) { return s.val() === true; });
   };
 
+  /* ---------------- driver car profile ---------------- */
+  B.saveCar = function (uid, car, name) {
+    var u = {};
+    u['users/' + uid + '/car'] = car;
+    u['driversPublic/' + uid] = { name: name || '', car: car, updatedAt: Date.now() };
+    return db.ref().update(u);
+  };
+  B.getDriverPublic = function (uid) {
+    return db.ref('driversPublic/' + uid).get().then(function (s) { return s.val() || null; });
+  };
+
   /* ---------------- owner (admin) ---------------- */
   B.watchPending = function (cb) {
     var ref = db.ref('pending').limitToLast(40);
