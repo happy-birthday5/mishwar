@@ -141,6 +141,17 @@
     updates['orders/' + orderId + '/updatedAt'] = Date.now();
     return db.ref().update(updates);
   };
+  B.logApproval = function (entry) { return db.ref('approvals').push(entry); };
+  B.watchApprovals = function (cb, errCb) {
+    var ref = db.ref('approvals').limitToLast(200);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
+      out.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+      cb(out);
+    }, function (e) { if (errCb) errCb(e); else cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
   B.watchUsers = function (cb) {
     var ref = db.ref('users');
     var fn = ref.on('value', function (s) {

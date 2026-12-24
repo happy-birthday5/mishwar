@@ -496,6 +496,13 @@ body.inflow .view{padding-bottom:0}
         <button class="btn sm ghost" id="clearTrips">مسح الكل</button>
       </div>
       <div style="height:14px"></div>
+      <div id="approvalsBox" class="hide">
+        <div class="stats">
+          <div class="stat"><div class="l">وافقت على</div><div class="v" id="apprYes">٠</div><div class="d">مشوار</div></div>
+          <div class="stat"><div class="l">رفضت</div><div class="v" id="apprNo">٠</div><div class="d">مشوار</div></div>
+        </div>
+        <div id="apprList" style="margin-top:12px"></div>
+      </div>
       <div id="tripsList"></div>
       <div id="tripsEmpty" class="empty hide">
         <svg viewBox="0 0 24 24"><path d="M4 7h11l3 4v6H4z"/><path d="M4 7V5h9"/><path d="M8 17v2M15 17v2"/></svg>
@@ -597,6 +604,10 @@ body.inflow .view{padding-bottom:0}
       <div id="pendWrap"></div>
       <div class="card" style="margin-top:12px">
         <p class="card-t">المستخدمون</p>
+        <div class="searchpill" style="padding:9px 12px;margin-bottom:8px">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input id="usersSearch" placeholder="دوّر بالاسم أو الموبايل…" autocomplete="off">
+        </div>
         <div id="usersWrap"></div>
       </div>
       <div class="card">
@@ -1156,7 +1167,20 @@ function setTab(name){
   var bs=document.querySelectorAll('#tabbar button');
   for(var j=0;j<bs.length;j++)bs[j].classList.toggle('on',bs[j].getAttribute('data-tab')===name);
   if(name==='home'&&map)setTimeout(function(){map.invalidateSize();},120);
-  if(name==='trips')loadTrips();
+  if(name==='trips'){
+    if(S.isAdmin){
+      $('tripsList').classList.add('hide');$('tripsEmpty').classList.add('hide');$('clearTrips').classList.add('hide');
+      $('approvalsBox').classList.remove('hide');
+      var h=$('view-trips').querySelector('.h1');if(h)h.textContent='الموافقات';
+      var sb=$('tripsSub');if(sb)sb.textContent='كل مشوار وافقت عليه أو رفضته';
+      renderApprovalsForAdmin();
+    }else{
+      $('tripsList').classList.remove('hide');$('clearTrips').classList.remove('hide');
+      $('approvalsBox').classList.add('hide');
+      var h2=$('view-trips').querySelector('.h1');if(h2)h2.textContent='مشاويري';
+      loadTrips();
+    }
+  }
   if(name==='driver')renderDriver();
   if(name==='settings')fillSettings();
   if(name==='owner')renderOwner();
@@ -1804,21 +1828,75 @@ function renderPending(list){
   var ap=box.querySelectorAll('[data-papprove]');
   for(var k=0;k<ap.length;k++){(function(b){b.addEventListener('click',function(){
     var id=b.getAttribute('data-papprove');
+    var o=list.filter(function(x){return x.id===id;})[0]||{};
     b.disabled=true;
     var price=pendPrice[id];
-    Backend.approve(id,price).then(function(){delete pendPrice[id];toast('اتعتمد بسعر '+ar(price)+' جنيه');})
+    Backend.approve(id,price).then(function(){
+      logApproval(o,'approved',price);
+      delete pendPrice[id];toast('اتعتمد بسعر '+ar(price)+' جنيه');
+    })
       .catch(function(e){b.disabled=false;toast(Backend.errorText(e));});
   });})(ap[k]);}
   var dc=box.querySelectorAll('[data-pdecline]');
   for(var m=0;m<dc.length;m++){(function(b){b.addEventListener('click',function(){
     var id=b.getAttribute('data-pdecline');
-    Backend.decline(id,'الإدارة رفضت الطلب — جرب سعر تاني').then(function(){delete pendPrice[id];toast('الطلب رجع مفتوح');})
+    var o2=list.filter(function(x){return x.id===id;})[0]||{};
+    Backend.decline(id,'الإدارة رفضت الطلب — جرب سعر تاني').then(function(){
+      logApproval(o2,'declined',pendPrice[id]||o2.offer||0);
+      delete pendPrice[id];toast('الطلب رجع مفتوح');
+    })
       .catch(function(e){toast(Backend.errorText(e));});
   });})(dc[m]);}
 }
+function logApproval(o,action,price){
+  if(!S.user)return;
+  Backend.logApproval({
+    orderId:o.id||null,action:action,price:Number(price)||0,
+    from:(o.from&&o.from.name)||'',to:(o.to&&o.to.name)||'',
+    customerName:o.customerName||'',driverName:o.driverName||'',
+    km:o.km||0,min:o.min||0,at:Date.now(),by:S.user.uid
+  }).catch(function(){});
+}
+function renderApprovals(list){
+  var yes=0,no=0;
+  for(var i=0;i<list.length;i++){if(list[i].action==='approved')yes++;else if(list[i].action==='declined')no++;}
+  if($('apprYes'))$('apprYes').textContent=nz(yes);
+  if($('apprNo'))$('apprNo').textContent=nz(no);
+  var box=$('apprList');if(!box)return;
+  if(!list.length){box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--line);border-radius:18px"><b>لسه مفيش موافقات</b><span>كل مشوار توافق عليه أو ترفضه هيظهر هنا بسعره ومن فين ل فين.</span></div>';return;}
+  box.innerHTML=list.map(function(a){
+    var ok=a.action==='approved';
+    return '<div class="trip"><div class="h"><b>'+esc(a.from||'—')+' ← '+esc(a.to||'—')+'</b>'+
+      '<span class="badge" style="'+(ok?'background:var(--green-soft);color:var(--green)':'background:rgba(179,38,30,.12);color:var(--danger)')+'">'+(ok?'تمت الموافقة':'مرفوض')+'</span></div>'+
+      '<div class="p"><span>العميل</span><em>'+esc(a.customerName||'—')+'</em></div>'+
+      '<div class="p"><span>الكابتن</span><em>'+esc(a.driverName||'—')+'</em></div>'+
+      '<div class="f"><span style="font-size:11.5px;color:var(--muted)">'+(a.at?fmtDate(a.at):'—')+' · '+ar(a.km||0,1)+' كم</span>'+
+      '<span class="amt">'+ar(a.price||0)+' <small>جنيه</small></span></div></div>';
+  }).join('');
+}
 function renderUsers(list){
+  S.usersCache=list||[];
+  applyUserFilter();
+}
+function applyUserFilter(){
   var box=$('usersWrap');if(!box)return;
-  if(!list.length){box.innerHTML='<div class="empty" style="padding:14px"><b>لسه مفيش مستخدمين</b><span>كل تسجيل جديد هيظهر هنا.</span></div>';return;}
+  var all=S.usersCache||[];
+  var q=($('usersSearch')&&$('usersSearch').value||'').trim().toLowerCase();
+  var list=all;
+  if(q){
+    list=all.filter(function(u){
+      var n=(u.name||'').toLowerCase(),p=(u.phone||'');
+      return n.indexOf(q)>-1||p.indexOf(q)>-1||(u.email||'').toLowerCase().indexOf(q)>-1;
+    });
+  }
+  if(!list.length){
+    box.innerHTML='<div class="empty" style="padding:14px"><b>مفيش نتائج</b><span>'+(all.length?'مفيش حد بالاسم أو الرقم ده.':'لسه مفيش مستخدمين مسجلين.')+'</span></div>';
+    return;
+  }
+  renderUserRows(list);
+}
+function renderUserRows(list){
+  var box=$('usersWrap');if(!box)return;
   box.innerHTML=list.map(function(u){
     var when=u.createdAt?fmtDate(u.createdAt):'—';
     return '<div class="srow"><div class="tx"><b>'+esc(u.name||'بدون اسم')+'</b>'+
@@ -1836,6 +1914,14 @@ function renderUsers(list){
         .catch(function(e){toast(Backend.errorText(e));});
     });
   })(bs[i]);}
+}
+
+function renderApprovalsForAdmin(){
+  if(!S.isAdmin)return;
+  if(!S.apprUn)S.apprUn=Backend.watchApprovals(renderApprovals,function(e){
+    var box=$('apprList');
+    if(box)box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--danger);border-radius:18px"><b style="color:var(--danger)">مش قادر أقرأ سجل الموافقات</b><span>'+esc(Backend.errorText(e))+'</span></div>';
+  });
 }
 
 /* ---------------- admin ---------------- */
@@ -2009,6 +2095,7 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   tap('inviteBtn',inviteFriend);
   tap('aboutBtn',function(){$('aboutModal').classList.add('on');});
   tap('aboutClose',function(){$('aboutModal').classList.remove('on');});
+  if($('usersSearch'))$('usersSearch').addEventListener('input',function(){applyUserFilter();});
   tap('carRowBtn',openCarModal);
   tap('carClose',function(){$('carModal').classList.remove('on');});
   tap('carPick',function(){$('carFile').click();});
@@ -2066,6 +2153,8 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
           S.isAdmin=!!ok;
           var t=$('tabOwner');if(t)t.classList.toggle('hide',!S.isAdmin);
           var ac=$('adminCard');if(ac)ac.classList.toggle('hide',!S.isAdmin);
+          var tb2=document.querySelector('#tabbar button[data-tab="trips"] span');
+          if(tb2)tb2.textContent=S.isAdmin?'الموافقات':'مشاويري';
           if(S.isAdmin&&S.profile&&S.profile.role!=='driver'){/* المالك بيشوف لوحته */ }
         }).catch(function(){});
         if(!was){S.entered=true;enterApp(p);}
