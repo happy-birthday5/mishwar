@@ -418,7 +418,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v15</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v16</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -501,6 +501,18 @@ body.inflow .view{padding-bottom:0}
         <div class="card">
           <p class="card-t">مين عمل كام مشوار</p>
           <div id="adminTripsList"></div>
+          <div class="grid2" style="margin-top:12px">
+            <button class="card" id="peopleDrivers" type="button" style="text-align:right;padding:13px 14px;display:block">
+              <span style="font-size:12.5px;color:var(--muted);display:block">السائقين</span>
+              <b style="font-size:17px;display:block;margin-top:2px" id="peopleDriversCount">—</b>
+              <span style="font-size:11.5px;color:var(--green)">افتح القائمة ›</span>
+            </button>
+            <button class="card" id="peopleCustomers" type="button" style="text-align:right;padding:13px 14px;display:block">
+              <span style="font-size:12.5px;color:var(--muted);display:block">الزبائن</span>
+              <b style="font-size:17px;display:block;margin-top:2px" id="peopleCustomersCount">—</b>
+              <span style="font-size:11.5px;color:var(--green)">افتح القائمة ›</span>
+            </button>
+          </div>
         </div>
         <div style="height:14px"></div>
       </div>
@@ -602,7 +614,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v15</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v16</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -906,6 +918,21 @@ body.inflow .view{padding-bottom:0}
   </div>
 </div>
 
+<!-- people: drivers / customers drill-down -->
+<div class="modal" id="peopleModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b id="peopleTitle">السائقين</b><button class="iconbtn" id="peopleClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="peopleListWrap"><div id="peopleList"></div></div>
+    <div id="personWrap" class="hide">
+      <button class="btn ghost" id="personBack" style="margin:4px 0 10px">‹ رجوع للقائمة</button>
+      <div id="personHead"></div>
+      <p class="sect-t" style="margin-top:12px">مشاوير الشخص</p>
+      <div id="personTrips"></div>
+    </div>
+  </div>
+</div>
+
 <!-- about -->
 <div class="modal" id="aboutModal">
   <div class="panel">
@@ -916,7 +943,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v15</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v16</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -996,7 +1023,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v15 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v16 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -2076,6 +2103,86 @@ function renderLedger(){
   ensureFinished();
   computeLedger();
 }
+var peopleKind='driver';
+function peopleMap(kind){
+  var fin=S.finished||[],m={},key=(kind==='driver'?'driverId':'customerId'),nmKey=(kind==='driver'?'driverName':'customerName');
+  for(var i=0;i<fin.length;i++){
+    var o=fin[i],uid=o[key];if(!uid)continue;
+    var x=m[uid]||(m[uid]={uid:uid,name:'',trips:0,sum:0});
+    x.trips++;x.sum+=Number(o.agreed||o.offer||0);
+    if(o[nmKey])x.name=o[nmKey];
+  }
+  return m;
+}
+function openPeople(kind){
+  peopleKind=kind;
+  $('peopleTitle').textContent=kind==='driver'?'السائقين':'الزبائن';
+  $('personWrap').classList.add('hide');
+  $('peopleListWrap').classList.remove('hide');
+  $('peopleModal').classList.add('on');
+  renderPeopleList();
+}
+function renderPeopleList(){
+  var box=$('peopleList');if(!box)return;
+  if(S.finErr){
+    box.innerHTML='<div class="empty" style="padding:14px;border:1px solid var(--danger);border-radius:14px">'+
+      '<b style="color:var(--danger)">مش قادر أقرأ المشاوير</b><span>'+esc(S.finErrMsg||'')+'</span></div>';
+    return;
+  }
+  if(!S.finished){box.innerHTML='<div class="empty" style="padding:14px"><b>بنعدّ المشاوير…</b></div>';return;}
+  var m=peopleMap(peopleKind),cache={};
+  (S.usersCache||[]).forEach(function(u){cache[u.uid]=u;});
+  var ids=Object.keys(m);
+  if(!ids.length){
+    box.innerHTML='<div class="empty" style="padding:14px"><b>لسه مفيش '+(peopleKind==='driver'?'سواق':'زبون')+' خلّص مشوار</b><span>أول ما مشوار يخلص، صاحبه هيظهر هنا.</span></div>';
+    return;
+  }
+  ids.sort(function(a,b){return m[b].sum-m[a].sum;});
+  box.innerHTML=ids.map(function(uid){
+    var x=m[uid],nm=x.name||(cache[uid]&&cache[uid].name)||'مستخدم';
+    return '<div class="srow" data-person="'+uid+'"><div class="tx"><b>'+esc(nm)+'</b>'+
+      '<span>'+ar(x.trips)+' مشوار · '+money(x.sum)+' جنيه</span></div><span class="go">›</span></div>';
+  }).join('');
+  var rs=box.querySelectorAll('[data-person]');
+  for(var i=0;i<rs.length;i++){(function(r){
+    r.addEventListener('click',function(){openPerson(r.getAttribute('data-person'),peopleKind);});
+  })(rs[i]);}
+}
+function openPerson(uid,kind){
+  var m=peopleMap(kind),x=m[uid];
+  var cache={};(S.usersCache||[]).forEach(function(u){cache[u.uid]=u;});
+  var nm=(x&&x.name)||(cache[uid]&&cache[uid].name)||'مستخدم';
+  var isD=kind==='driver';
+  var head='<div class="card" style="margin-bottom:4px">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'+
+      '<div><b style="font-size:16px">'+esc(nm)+'</b><div style="font-size:12px;color:var(--muted)">'+(isD?'سائق':'زبون')+' · '+(cache[uid]&&cache[uid].phone?esc(cache[uid].phone):'—')+'</div></div>'+
+      '<span class="badge">'+ar(x?x.trips:0)+' مشوار</span></div>'+
+    '<div style="display:flex;justify-content:space-between;margin-top:10px"><span style="font-size:12.5px;color:var(--muted)">'+(isD?'إجمالي اللي اخده':'إجمالي اللي دفعه')+'</span>'+
+      '<b style="color:var(--green);font-size:15px">'+money(x?x.sum:0)+' جنيه</b></div>';
+  if(isD){
+    var R=rates(),comm=Number(R.fComm)||0,net=Math.round((x?x.sum:0)*(1-comm/100)*100)/100;
+    head+='<div style="display:flex;justify-content:space-between;margin-top:6px"><span style="font-size:12.5px;color:var(--muted)">بعد العمولة ('+ar(comm)+'٪)</span><b>'+money(net)+' جنيه</b></div>';
+  }
+  if(x&&x.trips){
+    var avg=Math.round(x.sum/x.trips*100)/100;
+    head+='<div style="display:flex;justify-content:space-between;margin-top:6px"><span style="font-size:12.5px;color:var(--muted)">متوسط المشوار</span><b>'+money(avg)+' جنيه</b></div>';
+  }
+  head+='</div>';
+  $('personHead').innerHTML=head;
+  var fin=(S.finished||[]).filter(function(o){return (isD?o.driverId:o.customerId)===uid;});
+  fin.sort(function(a,b){return (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0);});
+  $('personTrips').innerHTML=fin.length?fin.map(function(o){
+    var t=new Date(o.updatedAt||o.createdAt||Date.now());
+    return '<div class="trip"><div class="h"><b>'+DAYS[t.getDay()]+' '+ar(t.getDate())+'/'+ar(t.getMonth()+1)+' · '+ar(pad2(t.getHours()))+':'+ar(pad2(t.getMinutes()))+'</b>'+
+      '<span class="amt">'+money(Number(o.agreed||o.offer||0))+' <small>جنيه</small></span></div>'+
+      '<div class="p"><span class="g a"></span><em>'+esc((o.from&&o.from.name)||'—')+'</em></div>'+
+      '<div class="p"><span class="g b"></span><em>'+esc((o.to&&o.to.name)||'—')+'</em></div>'+
+      '<div class="f"><span style="font-size:11.5px;color:var(--muted)">'+(isD?('الزبون: '+esc(o.customerName||'—')):('الكابتن: '+esc(o.driverName||'—')))+'</span>'+
+      '<span style="font-size:11.5px;color:var(--muted)">'+ar(o.km||0,1)+' كم</span></div></div>';
+  }).join(''):'<div class="empty" style="padding:14px"><b>مفيش مشاوير مسجلة</b></div>';
+  $('peopleListWrap').classList.add('hide');
+  $('personWrap').classList.remove('hide');
+}
 function ensureUsers(){
   if(!S.isAdmin||S.usersUn)return;
   S.usersUn=Backend.watchUsers(renderUsers);
@@ -2085,6 +2192,7 @@ function ensureFinished(){
   S.finUn=Backend.watchFinishedOrders(function(l){
     S.finished=l||[];S.finErr=false;S.finErrMsg='';
     computeLedger();renderAdminTrips();
+    if($('peopleModal')&&$('peopleModal').classList.contains('on'))renderPeopleList();
     if(S.usersCache)renderUserRows(S.usersCache);
   },function(e){
     S.finErr=true;S.finErrMsg=Backend.errorText(e);
@@ -2105,20 +2213,24 @@ function renderAdminTrips(){
   if(!S.finished){box.innerHTML='<div class="empty" style="padding:14px"><b>بنعدّ المشاوير…</b></div>';return;}
   var m={},fin=S.finished;
   for(var i=0;i<fin.length;i++){
-    var o=fin[i];
-    if(o.customerId){var c=m[o.customerId]||(m[o.customerId]={name:'',cust:0,drv:0});c.cust++;if(o.customerName)c.name=o.customerName;}
-    if(o.driverId){var d=m[o.driverId]||(m[o.driverId]={name:'',cust:0,drv:0});d.drv++;if(o.driverName)d.name=o.driverName;}
+    var o=fin[i],amt=Number(o.agreed||o.offer||0);
+    if(o.customerId){var c=m[o.customerId]||(m[o.customerId]={name:'',cust:0,drv:0,custSum:0,drvSum:0});c.cust++;c.custSum+=amt;if(o.customerName)c.name=o.customerName;}
+    if(o.driverId){var d=m[o.driverId]||(m[o.driverId]={name:'',cust:0,drv:0,custSum:0,drvSum:0});d.drv++;d.drvSum+=amt;if(o.driverName)d.name=o.driverName;}
   }
   var ids=Object.keys(m);
   if(!ids.length){box.innerHTML='<div class="empty" style="padding:14px"><b>لسه مفيش مشاوير خلصت</b><span>أول ما مشوار يخلص، صاحبه هيظهر هنا بعدده.</span></div>';return;}
   var cache={};
   (S.usersCache||[]).forEach(function(u){cache[u.uid]=u;});
+  var nDrv=0,nCust=0;
+  ids.forEach(function(u){if(m[u].drv)nDrv++;if(m[u].cust)nCust++;});
+  if($('peopleDriversCount'))$('peopleDriversCount').textContent=ar(nDrv)+' سائق';
+  if($('peopleCustomersCount'))$('peopleCustomersCount').textContent=ar(nCust)+' زبون';
   ids.sort(function(a,b){return (m[b].cust+m[b].drv)-(m[a].cust+m[a].drv);});
   box.innerHTML=ids.map(function(uid){
     var x=m[uid],nm=x.name||(cache[uid]&&cache[uid].name)||'مستخدم';
     var parts=[],total=x.cust+x.drv;
-    if(x.drv)parts.push(ar(x.drv)+' مشوار كابتن');
-    if(x.cust)parts.push(ar(x.cust)+' مشوار كزبون');
+    if(x.drv)parts.push(ar(x.drv)+' مشوار كابتن · '+money(x.drvSum)+' جنيه');
+    if(x.cust)parts.push(ar(x.cust)+' مشوار كزبون · '+money(x.custSum)+' جنيه');
     return '<div class="srow"><div class="tx"><b>'+esc(nm)+'</b>'+
       '<span>'+esc(parts.join(' · '))+'</span></div>'+
       '<b style="font-size:15px;color:var(--green)">'+ar(total)+'</b></div>';
@@ -2291,6 +2403,10 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   if($('auPass'))$('auPass').addEventListener('keydown',function(e){if(e.key==='Enter')submitAuth();});
   tap('searchBtn',doSearch);
   if($('q'))$('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSearch();}});
+  tap('peopleDrivers',function(){openPeople('driver');});
+  tap('peopleCustomers',function(){openPeople('customer');});
+  tap('peopleClose',function(){$('peopleModal').classList.remove('on');});
+  tap('personBack',function(){$('personWrap').classList.add('hide');$('peopleListWrap').classList.remove('hide');});
   tap('locPill',function(){openPick();});
   tap('pickBack',hideStage);
   tap('pickCenter',function(){
