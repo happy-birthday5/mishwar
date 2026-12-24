@@ -158,6 +158,53 @@
     }, function (e) { cb([], e); });
     return function () { ref.off('value', fn); };
   };
+  /* ---------------- delete an account (admin) ----------------
+     العميل ما يقدرش يحذف تسجيل دخول حد تاني من الـSDK. اللي بنعمله:
+     بنشيل ملف الشخص وبياناته الجانبية، بنلغي مشاويره اللي لسه مفتوحة،
+     وبنسيب علامة في /deletedUsers للسجل. تسجيل الدخول نفسه بيفضل في Firebase. */
+  B.deleteAccount = function (uid, info) {
+    info = info || {};
+    var live = [];
+    function collect(s) {
+      s.forEach(function (c) {
+        var v = c.val() || {};
+        if (v.status && v.status !== 'finished' && v.status !== 'cancelled') live.push(c.key);
+      });
+    }
+    return Promise.all([
+      db.ref('orders').orderByChild('customerId').equalTo(uid).once('value'),
+      db.ref('orders').orderByChild('driverId').equalTo(uid).once('value')
+    ]).then(function (snaps) {
+      snaps.forEach(collect);
+      var updates = {}, now = Date.now();
+      live.forEach(function (id) {
+        updates['orders/' + id + '/status'] = 'cancelled';
+        updates['orders/' + id + '/cancelledNote'] = 'الحساب ده اتشال من الإدارة';
+        updates['orders/' + id + '/updatedAt'] = now;
+        updates['openOrders/' + id] = null;
+      });
+      updates['deletedUsers/' + uid] = {
+        name: info.name || '', phone: info.phone || '', role: info.role || '',
+        cancelledOrders: live.length, deletedAt: now,
+        deletedBy: (auth.currentUser ? auth.currentUser.uid : null)
+      };
+      updates['users/' + uid] = null;
+      updates['userOrders/' + uid] = null;
+      updates['driversPublic/' + uid] = null;
+      updates['driverRatings/' + uid] = null;
+      return db.ref().update(updates);
+    });
+  };
+  B.watchDeleted = function (cb, errCb) {
+    var ref = db.ref('deletedUsers').limitToLast(100);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.uid = c.key; out.push(v); });
+      out.sort(function (a, b) { return (b.deletedAt || 0) - (a.deletedAt || 0); });
+      cb(out);
+    }, function (e) { if (errCb) errCb(e); else cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
   B.setBan = function (uid, banned) { return db.ref('users/' + uid).update({ banned: !!banned, bannedAt: banned ? Date.now() : null }); };
 
   /* ---------------- orders ---------------- */

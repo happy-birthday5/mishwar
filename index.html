@@ -377,6 +377,7 @@ body.inflow .view{padding-bottom:0}
   </div>
 
   <div class="card">
+    <div class="err" id="authAlert" style="margin-bottom:10px"></div>
     <div class="seg" id="authTabs" style="margin-bottom:14px">
       <button data-mode="signup" class="on">حساب جديد</button>
       <button data-mode="login">دخول</button>
@@ -418,7 +419,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v16</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v17</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -614,7 +615,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v16</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v17</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -631,6 +632,11 @@ body.inflow .view{padding-bottom:0}
           <input id="usersSearch" placeholder="دوّر بالاسم أو الموبايل…" autocomplete="off">
         </div>
         <div id="usersWrap"></div>
+        <p class="fine" style="margin-top:8px">الحذف بيشيل الشخص من التطبيق ويمنعه من الدخول. تسجيل الدخول نفسه (الإيميل والباسورد) بيفضل في Firebase ومحتاج يتشال من الكونسول.</p>
+      </div>
+      <div class="card">
+        <p class="card-t">حسابات محذوفة</p>
+        <div id="deletedWrap"></div>
       </div>
       <div class="card">
         <p class="card-t">حساب العمولة للكباتن</p>
@@ -918,6 +924,26 @@ body.inflow .view{padding-bottom:0}
   </div>
 </div>
 
+<!-- delete account -->
+<div class="modal" id="delModal">
+  <div class="panel">
+    <div class="grip"></div>
+    <div class="mhead"><b>حذف حساب</b><button class="iconbtn" id="delClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="sub" id="delName" style="margin:6px 0 12px">—</p>
+    <div class="card" style="background:var(--chip);border:0;box-shadow:none">
+      <p style="font-size:12.5px;line-height:1.7;margin:0">
+        هيتشال من التطبيق: بياناته، وعربيته، وتقييماته، وأي مشوار لسه مفتوح هيتلغي.
+        مش هيقدر يدخل التطبيق تاني.
+        <b>لكن تسجيل الدخول نفسه (الإيميل والباسورد) بيفضل موجود في Firebase</b> — ده مالوش حل من التطبيق، ومحتاج حد يحذفه من الكونسول.
+      </p>
+    </div>
+    <div style="height:12px"></div>
+    <button class="btn primary" id="delConfirm" style="background:var(--danger);border-color:var(--danger)">حذف الحساب من التطبيق</button>
+    <div style="height:8px"></div>
+    <button class="btn ghost" id="delCancel">إلغاء</button>
+  </div>
+</div>
+
 <!-- people: drivers / customers drill-down -->
 <div class="modal" id="peopleModal">
   <div class="panel">
@@ -943,7 +969,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v16</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v17</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -1023,7 +1049,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v16 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v17 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -1203,6 +1229,8 @@ function showAuth(msg){
   $('signup').classList.remove('hide');
   $('authNote').classList.toggle('hide',!msg);
   if(msg)$('authNote').textContent=msg;
+  var al=$('authAlert');
+  if(al){if(msg){al.textContent=msg;al.classList.add('show');}else{al.textContent='';al.classList.remove('show');}}
   $('auBtn').disabled=!Backend.configured;
 }
 function enterApp(profile){
@@ -2028,6 +2056,7 @@ function renderOwner(){
   if(!S.isAdmin){toast('اللوحة دي للمالك بس');setTab('home');return;}
   renderLedger();
   ensureUsers();
+  ensureDeleted();
 }
 function renderUsers(list){
   S.usersCache=list||[];
@@ -2078,8 +2107,18 @@ function renderUserRows(list){
       '<span>'+esc(u.phone||'—')+' · '+(u.role==='driver'?'سائق':'زبون')+' · '+when+'</span>'+
       '<span style="font-weight:700;color:'+(S.finErr?'var(--danger)':'var(--green)')+'">'+esc(tripCountText(counts[u.uid]))+'</span></div>'+
       (u.banned?'<span class="badge" style="background:rgba(179,38,30,.12);color:var(--danger)">موقوف</span>':'')+
-      '<button class="sw'+(u.banned?' on':'')+'" data-ban="'+u.uid+'" aria-label="إيقاف/تشغيل"><i></i></button></div>';
+      '<button class="sw'+(u.banned?' on':'')+'" data-ban="'+u.uid+'" aria-label="إيقاف/تشغيل"><i></i></button>'+
+      (u.uid===S.user.uid?'':'<button class="btn sm ghost" data-del="'+u.uid+'" style="color:var(--danger);padding:6px 9px;font-size:11.5px">حذف</button>')+
+      '</div>';
   }).join('');
+  var ds=box.querySelectorAll('[data-del]');
+  for(var d=0;d<ds.length;d++){(function(b){
+    b.addEventListener('click',function(){
+      var uid=b.getAttribute('data-del');
+      var u=list.filter(function(x){return x.uid===uid;})[0]||{};
+      askDelete(u);
+    });
+  })(ds[d]);}
   var bs=box.querySelectorAll('[data-ban]');
   for(var i=0;i<bs.length;i++){(function(b){
     b.addEventListener('click',function(){
@@ -2182,6 +2221,45 @@ function openPerson(uid,kind){
   }).join(''):'<div class="empty" style="padding:14px"><b>مفيش مشاوير مسجلة</b></div>';
   $('peopleListWrap').classList.add('hide');
   $('personWrap').classList.remove('hide');
+}
+var delTarget=null;
+function askDelete(u){
+  delTarget=u||null;
+  $('delName').textContent=(u&&u.name?u.name:'بدون اسم')+' · '+(u&&u.phone?u.phone:'—')+' · '+(u&&u.role==='driver'?'سائق':'زبون');
+  $('delModal').classList.add('on');
+}
+function doDelete(){
+  if(!delTarget){return;}
+  var u=delTarget,btn=$('delConfirm');
+  btn.disabled=true;
+  Backend.deleteAccount(u.uid,{name:u.name||'',phone:u.phone||'',role:u.role||''}).then(function(){
+    btn.disabled=false;
+    $('delModal').classList.remove('on');
+    toast('الحساب اتشال من التطبيق. تسجيل الدخول لسه في Firebase ومحتاج يتشال من الكونسول.');
+    delTarget=null;
+  }).catch(function(e){
+    btn.disabled=false;
+    toast('مش قادر أحذف الحساب: '+Backend.errorText(e));
+  });
+}
+function ensureDeleted(){
+  if(!S.isAdmin||S.delUn)return;
+  S.delUn=Backend.watchDeleted(renderDeleted,function(e){
+    var box=$('deletedWrap');if(!box)return;
+    box.innerHTML='<div class="empty" style="padding:12px;border:1px solid var(--danger);border-radius:14px">'+
+      '<b style="color:var(--danger)">مش قادر أقرأ الحسابات المحذوفة</b><span>'+esc(Backend.errorText(e))+'</span></div>';
+  });
+}
+function renderDeleted(list){
+  var box=$('deletedWrap');if(!box)return;
+  if(!list.length){box.innerHTML='<div class="empty" style="padding:12px"><b>مفيش حسابات محذوفة</b><span>أي حساب تحذفه هيظهر هنا بتاريخه.</span></div>';return;}
+  box.innerHTML=list.map(function(d){
+    var when=d.deletedAt?fmtDate(d.deletedAt):'—';
+    return '<div class="srow"><div class="tx"><b>'+esc(d.name||'بدون اسم')+'</b>'+
+      '<span>'+esc(d.phone||'—')+' · '+(d.role==='driver'?'سائق':'زبون')+' · '+when+
+      (d.cancelledOrders?' · '+ar(d.cancelledOrders)+' مشوار ملغي':'')+'</span></div>'+
+      '<span class="badge" style="background:rgba(179,38,30,.12);color:var(--danger)">محذوف</span></div>';
+  }).join('');
 }
 function ensureUsers(){
   if(!S.isAdmin||S.usersUn)return;
@@ -2403,6 +2481,9 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   if($('auPass'))$('auPass').addEventListener('keydown',function(e){if(e.key==='Enter')submitAuth();});
   tap('searchBtn',doSearch);
   if($('q'))$('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doSearch();}});
+  tap('delConfirm',doDelete);
+  tap('delCancel',function(){$('delModal').classList.remove('on');delTarget=null;});
+  tap('delClose',function(){$('delModal').classList.remove('on');delTarget=null;});
   tap('peopleDrivers',function(){openPeople('driver');});
   tap('peopleCustomers',function(){openPeople('customer');});
   tap('peopleClose',function(){$('peopleModal').classList.remove('on');});
@@ -2514,7 +2595,15 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
       Backend.watchSettings(function(r){S.rates=r;if(S.opts&&$('s-opt')&&$('s-opt').classList.contains('on'))renderOpts();
         if(S.isAdmin&&typeof computeLedger==='function')computeLedger();});
       Backend.watchUser(u.uid,function(p){
-        if(!p||!p.role)return;
+        if(!p||!p.role){
+          if(S.entered){
+            Backend.signOut().catch(function(){});
+            S.entered=false;S.profile=null;S.user=null;
+            hideStage();$('app').classList.add('hide');
+            showAuth('الحساب ده اتشال من إدارة مشوار. لو ده بالغلط، كلمنا على واتساب 01018980882.');
+          }
+          return;
+        }
         if(p.banned===true){
           Backend.signOut().catch(function(){});
           S.entered=false;
