@@ -1832,8 +1832,12 @@ function renderPending(list){
     b.disabled=true;
     var price=pendPrice[id];
     Backend.approve(id,price).then(function(){
-      logApproval(o,'approved',price);
-      delete pendPrice[id];toast('اتعتمد بسعر '+ar(price)+' جنيه');
+      delete pendPrice[id];
+      logApproval(o,'approved',price).then(function(){
+        toast('اتعتمد بسعر '+ar(price)+' جنيه');
+      }).catch(function(e){
+        toast('اتعتمد الطلب، بس مش قادر أسجّله في سجل الموافقات: '+Backend.errorText(e));
+      });
     })
       .catch(function(e){b.disabled=false;toast(Backend.errorText(e));});
   });})(ap[k]);}
@@ -1842,20 +1846,25 @@ function renderPending(list){
     var id=b.getAttribute('data-pdecline');
     var o2=list.filter(function(x){return x.id===id;})[0]||{};
     Backend.decline(id,'الإدارة رفضت الطلب — جرب سعر تاني').then(function(){
-      logApproval(o2,'declined',pendPrice[id]||o2.offer||0);
-      delete pendPrice[id];toast('الطلب رجع مفتوح');
+      var p2=pendPrice[id]||o2.offer||0;
+      delete pendPrice[id];
+      logApproval(o2,'declined',p2).then(function(){
+        toast('الطلب رجع مفتوح');
+      }).catch(function(e){
+        toast('الطلب اترفض، بس مش قادر أسجّل القرار في السجل: '+Backend.errorText(e));
+      });
     })
       .catch(function(e){toast(Backend.errorText(e));});
   });})(dc[m]);}
 }
 function logApproval(o,action,price){
-  if(!S.user)return;
-  Backend.logApproval({
+  if(!S.user)return Promise.reject(new Error('no-user'));
+  return Backend.logApproval({
     orderId:o.id||null,action:action,price:Number(price)||0,
     from:(o.from&&o.from.name)||'',to:(o.to&&o.to.name)||'',
     customerName:o.customerName||'',driverName:o.driverName||'',
     km:o.km||0,min:o.min||0,at:Date.now(),by:S.user.uid
-  }).catch(function(){});
+  });
 }
 function renderApprovals(list){
   var yes=0,no=0;
@@ -1919,6 +1928,8 @@ function renderUserRows(list){
 function renderApprovalsForAdmin(){
   if(!S.isAdmin)return;
   if(!S.apprUn)S.apprUn=Backend.watchApprovals(renderApprovals,function(e){
+    if($('apprYes'))$('apprYes').textContent='—';
+    if($('apprNo'))$('apprNo').textContent='—';
     var box=$('apprList');
     if(box)box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--danger);border-radius:18px"><b style="color:var(--danger)">مش قادر أقرأ سجل الموافقات</b><span>'+esc(Backend.errorText(e))+'</span></div>';
   });
