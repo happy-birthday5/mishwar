@@ -170,6 +170,7 @@
       from: order.from, to: order.to, km: order.km, min: order.min,
       ask: order.ask, offer: order.offer, createdAt: order.createdAt
     };
+    /* from/to بيتنقلوا كاملين، فعلامة المكان اللي الزبون كتبها بتوصل للكابتن زي ما هي */
     return db.ref().update(updates);
   };
   B.updateOrder = function (id, patch) { return db.ref('orders/' + id).update(patch); };
