@@ -418,7 +418,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v9</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v14</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -497,12 +497,16 @@ body.inflow .view{padding-bottom:0}
         <button class="btn sm ghost" id="clearTrips">مسح الكل</button>
       </div>
       <div style="height:14px"></div>
-      <div id="approvalsBox" class="hide">
+      <div id="custStats">
         <div class="stats">
-          <div class="stat"><div class="l">وافقت على</div><div class="v" id="apprYes">٠</div><div class="d">مشوار</div></div>
-          <div class="stat"><div class="l">رفضت</div><div class="v" id="apprNo">٠</div><div class="d">مشوار</div></div>
+          <div class="stat"><div class="l">مشاوير النهاردة</div><div class="v" id="cTodayTrips">٠</div><div class="d" id="cTodaySpend">٠ جنيه</div></div>
+          <div class="stat"><div class="l">آخر ٧ أيام</div><div class="v" id="cWeekTrips">٠</div><div class="d" id="cWeekSpend">٠ جنيه</div></div>
         </div>
-        <div id="apprList" style="margin-top:12px"></div>
+        <div class="card" style="margin-top:12px">
+          <p class="card-t">مصروفك في الأسبوع</p>
+          <div id="cWeekBars"></div>
+        </div>
+        <div style="height:14px"></div>
       </div>
       <div id="tripsList"></div>
       <div id="tripsEmpty" class="empty hide">
@@ -591,7 +595,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v9</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v14</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -599,10 +603,8 @@ body.inflow .view{padding-bottom:0}
   <section class="view hide" id="view-owner">
     <div class="wrap">
       <h1 class="h1">لوحة المالك</h1>
-      <p class="sub">الموافقة على المشاوير، تسعيرها، ومتابعة المستخدمين</p>
+      <p class="sub">تسعير المشاوير، متابعة المستخدمين، وحساب العمولة</p>
       <div style="height:12px"></div>
-      <p class="sect-t">طلبات مستنية موافقتك</p>
-      <div id="pendWrap"></div>
       <div class="card" style="margin-top:12px">
         <p class="card-t">المستخدمون</p>
         <div class="searchpill" style="padding:9px 12px;margin-bottom:8px">
@@ -877,7 +879,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v9</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v14</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -957,7 +959,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v9 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v14 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -1174,20 +1176,7 @@ function setTab(name){
   var bs=document.querySelectorAll('#tabbar button');
   for(var j=0;j<bs.length;j++)bs[j].classList.toggle('on',bs[j].getAttribute('data-tab')===name);
   if(name==='home'&&map)setTimeout(function(){map.invalidateSize();},120);
-  if(name==='trips'){
-    if(S.isAdmin){
-      $('tripsList').classList.add('hide');$('tripsEmpty').classList.add('hide');$('clearTrips').classList.add('hide');
-      $('approvalsBox').classList.remove('hide');
-      var h=$('view-trips').querySelector('.h1');if(h)h.textContent='الموافقات';
-      var sb=$('tripsSub');if(sb)sb.textContent='كل مشوار وافقت عليه أو رفضته';
-      renderApprovalsForAdmin();
-    }else{
-      $('tripsList').classList.remove('hide');$('clearTrips').classList.remove('hide');
-      $('approvalsBox').classList.add('hide');
-      var h2=$('view-trips').querySelector('.h1');if(h2)h2.textContent='مشاويري';
-      loadTrips();
-    }
-  }
+  if(name==='trips'){loadTrips();}
   if(name==='driver')renderDriver();
   if(name==='settings')fillSettings();
   if(name==='owner')renderOwner();
@@ -1442,15 +1431,15 @@ function showNegotiate(){
 }
 function acceptCounter(){
   if(!S.orderId)return;
-  var o=S.order||{};
-  var patch={status:'pending',offer:S.counter,updatedAt:Date.now()};
+  var price=Number(S.counter)||0;
+  var patch={status:'accepted',agreed:price,offer:price,updatedAt:Date.now()};
   Backend.updateOrder(S.orderId,patch).then(function(){
     Backend.closeOpen(S.orderId).catch(function(){});
-    toast('طلبك اتحول للإدارة للموافقة');
+    toast('اتفقت مع الكابتن على '+ar(price)+' جنيه');
   }).catch(function(e){toast(Backend.errorText(e));});
 }
 function showPendingMsg(o){
-  if($('mTitle'))$('mTitle').textContent='الطلب في انتظار موافقة الإدارة';
+  if($('mTitle'))$('mTitle').textContent='مستني تأكيد الكابتن';
   if($('mFrom'))$('mFrom').textContent=(o.from&&o.from.name)||'';
   if($('mTo'))$('mTo').textContent=(o.to&&o.to.name)||'';
   showStep('s-match');
@@ -1473,7 +1462,7 @@ function cancelOrder(){
 }
 function showDriverCard(o,arrived){
   $('dHead').textContent=arrived?'الكابتن وصل':'الكابتن في الطريق';
-  $('dHeadSub').textContent=(o.agreed?'السعر النهائي '+ar(o.agreed)+' جنيه · ':'')+(arrived?'استعد للركوب':'اتعتمد من الإدارة');
+  $('dHeadSub').textContent=(o.agreed?'السعر النهائي '+ar(o.agreed)+' جنيه · ':'')+(arrived?'استعد للركوب':'الكابتن جاي عليك');
   $('dName').textContent=o.driverName||'كابتن';
   $('dCar').textContent=o.driverCar||'—';
   $('dPlate').textContent=o.driverPlate||'—';
@@ -1587,7 +1576,8 @@ function loadDriverEarnings(){
     var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],arr=[],max=1;
     for(var i=6;i>=0;i--){
       var d=new Date(now-i*86400000),s=0;
-      for(var j=0;j<fin.length;j++){var ts=fin[j].updatedAt||fin[j].createdAt;if(sameDay(ts)&&new Date(ts).getDate()===d.getDate())s+=Number(fin[j].agreed||fin[j].offer||0);}
+      for(var j=0;j<fin.length;j++){var tj=fin[j].updatedAt||fin[j].createdAt,aj=new Date(tj);
+        if(aj.getFullYear()===d.getFullYear()&&aj.getMonth()===d.getMonth()&&aj.getDate()===d.getDate())s+=Number(fin[j].agreed||fin[j].offer||0);}
       if(s>max)max=s;arr.push({d:d,s:s});
     }
     $('weekBars').innerHTML=arr.map(function(x){
@@ -1595,6 +1585,11 @@ function loadDriverEarnings(){
       '<span style="flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(x.s/max*100)+'%;border-radius:99px;background:var(--green)"></i></span>'+
       '<span style="font-size:11px;font-weight:700;width:38px;text-align:left;flex:0 0 auto">'+(x.s?ar(Math.round(x.s)):'—')+'</span></div>';
     }).join('');
+  },function(e){
+    $('todayEarn').innerHTML='—';$('todayTrips').textContent='—';
+    $('weekEarn').innerHTML='—';$('weekTrips').textContent='—';
+    $('weekBars').innerHTML='<div class="empty" style="padding:12px;border:1px solid var(--danger);border-radius:14px">'+
+      '<b style="color:var(--danger)">مش قادر أقرأ مشاويرك</b><span>'+esc(Backend.errorText(e))+'</span></div>';
   });
 }
 function watchOpenOrders(){
@@ -1623,15 +1618,16 @@ function watchOpenOrders(){
 }
 function acceptOrder(id,list){
   var o=list.filter(function(x){return x.id===id;})[0];if(!o)return;
+  var price=Number(o.offer)||Number(o.ask)||0;
   Backend.updateOrder(id,{
     driverId:S.user.uid,driverName:S.profile.name||'',driverPhone:S.profile.phone||'',
     driverCar:(S.profile.car&&S.profile.car.type)||'',driverPlate:(S.profile.car&&S.profile.car.plate)||'',
-    status:'pending',agreed:null,updatedAt:Date.now()
+    status:'accepted',agreed:price,updatedAt:Date.now()
   }).then(function(){
     Backend.closeOpen(id).catch(function(){});
     Backend.setActive(S.user.uid,id).catch(function(){});
-    Backend.setHistory(S.user.uid,id,summaryOf(Object.assign({},o,{status:'pending',driverId:S.user.uid,driverName:S.profile.name||''}),'driver')).catch(function(){});
-    toast('الطلب اتبعت للإدارة للموافقة');openDriverTrip(id);
+    Backend.setHistory(S.user.uid,id,summaryOf(Object.assign({},o,{status:'accepted',agreed:price,driverId:S.user.uid,driverName:S.profile.name||''}),'driver')).catch(function(){});
+    toast('اتفقت مع العميل على '+ar(price)+' جنيه');openDriverTrip(id);
   })
    .catch(function(e){toast(Backend.errorText(e));});
 }
@@ -1667,7 +1663,7 @@ function watchDriverTrip(id){
     $('dtTo').textContent=(o.to&&o.to.name)||'—';
     $('dtMeta').textContent=ar(o.km,1)+' كم · '+ar(o.min)+' دقيقة · '+esc(o.customerName||'');
     $('dtNet').textContent='المتفق عليه '+ar(o.agreed||o.offer)+' جنيه';
-    if(o.status==='pending'){$('dtTitle').textContent='مستني موافقة الإدارة';$('dtBtn').textContent='إغلاق';$('dtProg').style.width='10%';}
+    if(o.status==='pending'){$('dtTitle').textContent='مستني تأكيد العميل';$('dtBtn').textContent='إغلاق';$('dtProg').style.width='10%';}
     else if(o.status==='accepted'){$('dtTitle').textContent='في الطريق للعميل';$('dtBtn').textContent='وصلت';$('dtProg').style.width='25%';}
     else if(o.status==='arriving'){$('dtTitle').textContent='وصلت للعميل';$('dtBtn').textContent='ابدأ المشوار';$('dtProg').style.width='50%';}
     else if(o.status==='started'){$('dtTitle').textContent='المشوار شغال';$('dtBtn').textContent='أنهي المشوار';$('dtProg').style.width='75%';}
@@ -1697,15 +1693,55 @@ function loadTrips(){
   if(S.histUn){try{S.histUn();}catch(e){}}
   S.histUn=Backend.watchHistory(S.user.uid,function(list){
     renderHistory(list);
+  },function(e){
+    if($('tripsSub'))$('tripsSub').textContent='مش قادر أقرأ مشاويرك';
+    custStatsError(e);
   });
 }
+function custStatsError(e){
+  var ids=['cTodayTrips','cTodaySpend','cWeekTrips','cWeekSpend'];
+  for(var i=0;i<ids.length;i++)if($(ids[i]))$(ids[i]).textContent='—';
+  var box=$('cWeekBars');
+  if(box)box.innerHTML='<div class="empty" style="padding:12px;border:1px solid var(--danger);border-radius:14px">'+
+    '<b style="color:var(--danger)">مش قادر أحسب أرقامك</b><span>'+esc(Backend.errorText(e))+'</span></div>';
+}
+function renderCustStats(list){
+  var box=$('custStats');if(!box)return;
+  if(S.role==='driver'){box.classList.add('hide');return;}
+  box.classList.remove('hide');
+  var now=Date.now(),fin=[];
+  for(var i=0;i<list.length;i++)if(list[i].status==='finished')fin.push(list[i]);
+  function ts(o){return Number(o.updatedAt||o.createdAt||0);}
+  function isToday(t){var a=new Date(t),b=new Date(now);return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+  function amount(o){return Number(o.agreed||o.offer||0);}
+  var today=fin.filter(function(o){return isToday(ts(o));});
+  var week=fin.filter(function(o){return ts(o)>now-7*86400000;});
+  function sum(l){var t=0;for(var j=0;j<l.length;j++)t+=amount(l[j]);return t;}
+  $('cTodayTrips').textContent=nz(today.length);
+  $('cTodaySpend').textContent=money(sum(today))+' جنيه';
+  $('cWeekTrips').textContent=nz(week.length);
+  $('cWeekSpend').textContent=money(sum(week))+' جنيه';
+  var days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],arr=[],max=1;
+  for(var d=6;d>=0;d--){
+    var day=new Date(now-d*86400000),t=0;
+    for(var k=0;k<fin.length;k++){var tt=ts(fin[k]);
+      var a2=new Date(tt);if(a2.getFullYear()===day.getFullYear()&&a2.getMonth()===day.getMonth()&&a2.getDate()===day.getDate())t+=amount(fin[k]);}
+    if(t>max)max=t;arr.push({d:day,s:t});
+  }
+  $('cWeekBars').innerHTML=arr.map(function(x){
+    return '<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="font-size:11px;color:var(--muted);width:42px;flex:0 0 auto">'+days[x.d.getDay()]+'</span>'+
+    '<span style="flex:1;height:8px;border-radius:99px;background:var(--chip);overflow:hidden"><i style="display:block;height:100%;width:'+Math.round(x.s/max*100)+'%;border-radius:99px;background:var(--green)"></i></span>'+
+    '<span style="font-size:11px;font-weight:700;width:44px;text-align:left;flex:0 0 auto">'+(x.s?money(x.s):'—')+'</span></div>';
+  }).join('');
+}
 function renderHistory(list){
+  renderCustStats(list);
   {
     var box=$('tripsList');
     $('tripsSub').textContent=list.length?ar(list.length)+' مشوار في حسابك':'كل مشوار بيتحفظ هنا';
     $('tripsEmpty').classList.toggle('hide',list.length>0);
     box.innerHTML=list.map(function(o){
-      var st={open:'مفتوح',countered:'عرض متبادل',accepted:'مقبول',arriving:'الكابتن وصل',started:'شغال',finished:'خلص',cancelled:'ملغي'}[o.status]||o.status;
+      var st={open:'مفتوح',countered:'عرض متبادل',pending:'مستني تأكيد',accepted:'مقبول',arriving:'الكابتن وصل',started:'شغال',finished:'خلص',cancelled:'ملغي'}[o.status]||o.status;
       var amount=(o.status==='finished')?(o.agreed||o.offer):(o.agreed||o.offer);
       var d=new Date(o.createdAt||Date.now());
       return '<div class="trip"><div class="h"><b>'+DAYS[d.getDay()]+' '+ar(d.getDate())+'/'+ar(d.getMonth()+1)+' · '+ar(pad2(d.getHours()))+':'+ar(pad2(d.getMinutes()))+'</b><span class="badge">'+st+'</span></div>'+
@@ -1836,104 +1872,32 @@ function loadCarPublic(uid){
 }
 
 /* ---------------- owner panel ---------------- */
-var pendPrice={};
 function renderOwner(){
   if(!S.isAdmin){toast('اللوحة دي للمالك بس');setTab('home');return;}
-  if(!S.pendUn)S.pendUn=Backend.watchPending(renderPending,renderPendingError);
   renderLedger();
   if(!S.usersUn)S.usersUn=Backend.watchUsers(renderUsers);
-}
-function renderPendingError(e){
-  var box=$('pendWrap');if(!box)return;
-  box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--danger);border-radius:18px">'+
-    '<b style="color:var(--danger)">مش قادر أقرأ الطلبات المستنية</b>'+
-    '<span>'+esc(Backend.errorText(e))+'</span></div>';
-}
-function renderPending(list){
-  var box=$('pendWrap');if(!box)return;
-  if(!list.length){box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--line);border-radius:18px"><b>مفيش طلبات مستنية</b><span>أول ما كابتن يقبل طلب، هيقف هنا لحد ما توافق أو ترفض.</span></div>';return;}
-  box.innerHTML=list.map(function(o){
-    if(pendPrice[o.id]==null)pendPrice[o.id]=Number(o.agreed||o.offer||o.ask||0);
-    var p=pendPrice[o.id];
-    return '<div class="req" style="margin-bottom:10px">'+
-      '<div class="hd"><b>'+esc(o.customerName||'عميل')+'</b><span class="badge">مستني موافقتك</span></div>'+
-      '<div class="rline"><span class="g a"></span><div class="tx"><b>'+esc(o.from&&o.from.name)+'</b><span>الاستلام</span></div></div>'+
-      '<div class="rsep"></div>'+
-      '<div class="rline"><span class="g b"></span><div class="tx"><b>'+esc(o.to&&o.to.name)+'</b><span>الوجهة</span></div></div>'+
-      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px">'+
-        '<span>الكابتن: '+esc(o.driverName||'—')+'</span>'+
-        '<span>عرض العميل '+ar(o.offer)+' · المطلوب '+ar(o.ask)+'</span></div>'+
-      '<div class="stepper"><button data-pminus="'+o.id+'">−</button>'+
-        '<div class="mid"><span>السعر النهائي</span><b>'+ar(p)+' <small>جنيه</small></b></div>'+
-        '<button data-pplus="'+o.id+'">+</button></div>'+
-      '<div class="actions"><button class="btn danger" data-pdecline="'+o.id+'">رفض</button>'+
-        '<button class="btn primary" data-papprove="'+o.id+'">موافقة بالسعر ده</button></div></div>';
-  }).join('');
-  var mi=box.querySelectorAll('[data-pminus]');
-  for(var i=0;i<mi.length;i++){(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-pminus');pendPrice[id]=Math.max(5,(pendPrice[id]||0)-5);renderPending(list);});})(mi[i]);}
-  var pl=box.querySelectorAll('[data-pplus]');
-  for(var j=0;j<pl.length;j++){(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-pplus');pendPrice[id]=Math.min(999,(pendPrice[id]||0)+5);renderPending(list);});})(pl[j]);}
-  var ap=box.querySelectorAll('[data-papprove]');
-  for(var k=0;k<ap.length;k++){(function(b){b.addEventListener('click',function(){
-    var id=b.getAttribute('data-papprove');
-    var o=list.filter(function(x){return x.id===id;})[0]||{};
-    b.disabled=true;
-    var price=pendPrice[id];
-    Backend.approve(id,price).then(function(){
-      delete pendPrice[id];
-      logApproval(o,'approved',price).then(function(){
-        toast('اتعتمد بسعر '+ar(price)+' جنيه');
-      }).catch(function(e){
-        toast('اتعتمد الطلب، بس مش قادر أسجّله في سجل الموافقات: '+Backend.errorText(e));
-      });
-    })
-      .catch(function(e){b.disabled=false;toast(Backend.errorText(e));});
-  });})(ap[k]);}
-  var dc=box.querySelectorAll('[data-pdecline]');
-  for(var m=0;m<dc.length;m++){(function(b){b.addEventListener('click',function(){
-    var id=b.getAttribute('data-pdecline');
-    var o2=list.filter(function(x){return x.id===id;})[0]||{};
-    Backend.decline(id,'الإدارة رفضت الطلب — جرب سعر تاني').then(function(){
-      var p2=pendPrice[id]||o2.offer||0;
-      delete pendPrice[id];
-      logApproval(o2,'declined',p2).then(function(){
-        toast('الطلب رجع مفتوح');
-      }).catch(function(e){
-        toast('الطلب اترفض، بس مش قادر أسجّل القرار في السجل: '+Backend.errorText(e));
-      });
-    })
-      .catch(function(e){toast(Backend.errorText(e));});
-  });})(dc[m]);}
-}
-function logApproval(o,action,price){
-  if(!S.user)return Promise.reject(new Error('no-user'));
-  return Backend.logApproval({
-    orderId:o.id||null,action:action,price:Number(price)||0,
-    from:(o.from&&o.from.name)||'',to:(o.to&&o.to.name)||'',
-    customerName:o.customerName||'',driverName:o.driverName||'',
-    km:o.km||0,min:o.min||0,at:Date.now(),by:S.user.uid
-  });
-}
-function renderApprovals(list){
-  var yes=0,no=0;
-  for(var i=0;i<list.length;i++){if(list[i].action==='approved')yes++;else if(list[i].action==='declined')no++;}
-  if($('apprYes'))$('apprYes').textContent=nz(yes);
-  if($('apprNo'))$('apprNo').textContent=nz(no);
-  var box=$('apprList');if(!box)return;
-  if(!list.length){box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--line);border-radius:18px"><b>لسه مفيش موافقات</b><span>كل مشوار توافق عليه أو ترفضه هيظهر هنا بسعره ومن فين ل فين.</span></div>';return;}
-  box.innerHTML=list.map(function(a){
-    var ok=a.action==='approved';
-    return '<div class="trip"><div class="h"><b>'+esc(a.from||'—')+' ← '+esc(a.to||'—')+'</b>'+
-      '<span class="badge" style="'+(ok?'background:var(--green-soft);color:var(--green)':'background:rgba(179,38,30,.12);color:var(--danger)')+'">'+(ok?'تمت الموافقة':'مرفوض')+'</span></div>'+
-      '<div class="p"><span>العميل</span><em>'+esc(a.customerName||'—')+'</em></div>'+
-      '<div class="p"><span>الكابتن</span><em>'+esc(a.driverName||'—')+'</em></div>'+
-      '<div class="f"><span style="font-size:11.5px;color:var(--muted)">'+(a.at?fmtDate(a.at):'—')+' · '+ar(a.km||0,1)+' كم</span>'+
-      '<span class="amt">'+ar(a.price||0)+' <small>جنيه</small></span></div></div>';
-  }).join('');
 }
 function renderUsers(list){
   S.usersCache=list||[];
   applyUserFilter();
+}
+function tripCounts(){
+  var m={},fin=S.finished||[];
+  for(var i=0;i<fin.length;i++){
+    var o=fin[i];
+    if(o.customerId){var c=m[o.customerId]||(m[o.customerId]={cust:0,drv:0});c.cust++;}
+    if(o.driverId){var d=m[o.driverId]||(m[o.driverId]={cust:0,drv:0});d.drv++;}
+  }
+  return m;
+}
+function tripCountText(c){
+  if(S.finErr)return 'مش قادر أقرأ المشاوير';
+  if(!S.finished)return 'بنعدّ المشاوير…';
+  c=c||{cust:0,drv:0};
+  var parts=[];
+  if(c.drv)parts.push(ar(c.drv)+' مشوار كابتن');
+  if(c.cust)parts.push(ar(c.cust)+' مشوار كزبون');
+  return parts.length?parts.join(' · '):'لسه مفيش مشاوير خلصت';
 }
 function applyUserFilter(){
   var box=$('usersWrap');if(!box)return;
@@ -1954,10 +1918,12 @@ function applyUserFilter(){
 }
 function renderUserRows(list){
   var box=$('usersWrap');if(!box)return;
+  var counts=tripCounts();
   box.innerHTML=list.map(function(u){
     var when=u.createdAt?fmtDate(u.createdAt):'—';
     return '<div class="srow"><div class="tx"><b>'+esc(u.name||'بدون اسم')+'</b>'+
-      '<span>'+esc(u.phone||'—')+' · '+(u.role==='driver'?'سائق':'زبون')+' · '+when+'</span></div>'+
+      '<span>'+esc(u.phone||'—')+' · '+(u.role==='driver'?'سائق':'زبون')+' · '+when+'</span>'+
+      '<span style="font-weight:700;color:'+(S.finErr?'var(--danger)':'var(--green)')+'">'+esc(tripCountText(counts[u.uid]))+'</span></div>'+
       (u.banned?'<span class="badge" style="background:rgba(179,38,30,.12);color:var(--danger)">موقوف</span>':'')+
       '<button class="sw'+(u.banned?' on':'')+'" data-ban="'+u.uid+'" aria-label="إيقاف/تشغيل"><i></i></button></div>';
   }).join('');
@@ -1981,7 +1947,13 @@ function ledgerError(e){
 function renderLedger(){
   if(!S.isAdmin)return;
   if(!S.ledgUn)S.ledgUn=Backend.watchSettlements(function(l){S.settlements=l||[];computeLedger();},ledgerError);
-  if(!S.finUn)S.finUn=Backend.watchFinishedOrders(function(l){S.finished=l||[];computeLedger();},ledgerError);
+  if(!S.finUn)S.finUn=Backend.watchFinishedOrders(function(l){
+    S.finished=l||[];S.finErr=false;computeLedger();
+    if(S.usersCache)renderUserRows(S.usersCache);
+  },function(e){
+    S.finErr=true;ledgerError(e);
+    if(S.usersCache)renderUserRows(S.usersCache);
+  });
   computeLedger();
 }
 function computeLedger(){
@@ -2036,16 +2008,6 @@ function computeLedger(){
     });
   })(bs[i]);}
 }
-function renderApprovalsForAdmin(){
-  if(!S.isAdmin)return;
-  if(!S.apprUn)S.apprUn=Backend.watchApprovals(renderApprovals,function(e){
-    if($('apprYes'))$('apprYes').textContent='—';
-    if($('apprNo'))$('apprNo').textContent='—';
-    var box=$('apprList');
-    if(box)box.innerHTML='<div class="empty" style="padding:18px;background:var(--card);border:1px solid var(--danger);border-radius:18px"><b style="color:var(--danger)">مش قادر أقرأ سجل الموافقات</b><span>'+esc(Backend.errorText(e))+'</span></div>';
-  });
-}
-
 /* ---------------- admin ---------------- */
 function openAdmin(){
   $('adminModal').classList.add('on');
@@ -2277,7 +2239,7 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
           var t=$('tabOwner');if(t)t.classList.toggle('hide',!S.isAdmin);
           var ac=$('adminCard');if(ac)ac.classList.toggle('hide',!S.isAdmin);
           var tb2=document.querySelector('#tabbar button[data-tab="trips"] span');
-          if(tb2)tb2.textContent=S.isAdmin?'الموافقات':'مشاويري';
+          if(tb2)tb2.textContent='مشاويري';
           if(S.isAdmin&&S.profile&&S.profile.role!=='driver'){/* المالك بيشوف لوحته */ }
         }).catch(function(){});
         if(!was){S.entered=true;enterApp(p);}
