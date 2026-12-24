@@ -459,6 +459,7 @@ body.inflow .view{padding-bottom:0}
           <div class="st"><b id="onlineTxt">انت مش على الخط</b><span id="onlineHint">افتح الاستقبال عشان يوصلك طلبات</span></div>
           <button class="sw" id="onlineSwitch" aria-label="تشغيل الاستقبال"><i></i></button>
         </div>
+        <div style="margin-top:10px"><span class="pill" id="myRating">تقييمك: جديد</span></div>
         <div class="stats">
           <div class="stat"><div class="l">أرباح النهاردة</div><div class="v" id="todayEarn">٠<small>جنيه</small></div><div class="d" id="todayTrips">٠ مشوار</div></div>
           <div class="stat"><div class="l">آخر ٧ أيام</div><div class="v" id="weekEarn">٠<small>جنيه</small></div><div class="d" id="weekTrips">٠ مشوار</div></div>
@@ -611,6 +612,10 @@ body.inflow .view{padding-bottom:0}
         <div id="usersWrap"></div>
       </div>
       <div class="card">
+        <p class="card-t">حساب العمولة للكباتن</p>
+        <div id="ledgerWrap"></div>
+      </div>
+      <div class="card">
         <p class="card-t">الإعدادات المالية</p>
         <div class="srow" style="border-bottom:0;padding-top:2px">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v11H4z"/><path d="M8 11h8M8 14h5"/></svg></div>
@@ -714,7 +719,7 @@ body.inflow .view{padding-bottom:0}
         <div class="drow">
           <div class="avatar" id="dAv">أ</div>
           <div class="nm"><b id="dName">أحمد عبد الرحمن</b>
-            <div class="m"><span class="stars" id="dRate">★ ٤.٩</span><span>·</span><span id="dCar">تويوتا كورولا أبيض</span></div></div>
+            <div class="m"><span class="stars" id="dRate">جديد</span><span>·</span><span id="dCar">تويوتا كورولا أبيض</span></div></div>
           <span class="plate" id="dPlate">س و ج 4721</span>
         </div>
         <div class="eta" id="dEta">الكابتن يوصل خلال <span id="dEtaVal">٤</span> دقايق</div>
@@ -779,6 +784,7 @@ body.inflow .view{padding-bottom:0}
           <button data-star="1">★</button><button data-star="2">★</button><button data-star="3">★</button><button data-star="4">★</button><button data-star="5">★</button>
         </div>
         <p class="fine" id="rateHint">اضغط على النجوم</p>
+        <div class="field" style="margin-top:10px"><input class="inp" id="rateComment" placeholder="تعليق قصير (اختياري)" maxlength="120"></div>
       </div>
     </div>
     <div class="stepfoot"><button class="btn primary" id="doneClose">تم · احفظ في مشاويري</button></div>
@@ -966,7 +972,8 @@ function toast(m){var el=$('toast');if(!el)return;el.textContent=m;el.classList.
 function errBox(id,msg){var e=$(id);if(!e)return;if(msg){e.textContent=msg;e.classList.add('show');}else{e.textContent='';e.classList.remove('show');}}
 function pad2(n){return n<10?'0'+n:''+n;}
 function nz(v,dec){v=Number(v)||0;if(Math.abs(v)<0.005)return 'صفر';return ar(v,dec||0);}
-function money(v){v=Math.round((Number(v)||0)*100)/100;return nz(v,Math.abs(v-Math.round(v))>0.004?2:0);}
+function money(v){v=Math.round((Number(v)||0)*100)/100;var d=Math.abs(v-Math.round(v))>0.004?2:0;
+  if(!d)return nz(v,0);var t=nz(v,2);if(t.slice(-1)==='٠')t=t.slice(0,-1);return t;}
 
 var TAMA={n:27.03,s:26.79,w:31.28,e:31.60};
 var CENTER=[26.9056,31.4359];
@@ -1359,7 +1366,14 @@ function pushHistory(o,role){
 }
 function resumeActive(){
   if(S.role==='driver'&&S.profile&&S.profile.activeOrder){
-    openDriverTrip(S.profile.activeOrder);
+    openDriverTrip(S.profile.activeOrder);return;
+  }
+  if(S.role==='customer'&&S.user&&Backend.getActive){
+    Backend.getActive(S.user.uid).then(function(id){
+      if(!id)return;
+      S.orderId=id;
+      watchOrder(id);
+    }).catch(function(e){toast('مش قادر أرجّع مشوارك الحالي: '+Backend.errorText(e));});
   }
 }
 function postOrder(){
@@ -1410,7 +1424,7 @@ function watchOrder(id){
         setTimeout(function(){toast('تقدر تعرض سعر تاني من الأول');},2900);
       }
     }
-    else if(o.status==='cancelled'){hideStage();toast('المشوار اتلغى');S.orderId=null;}
+    else if(o.status==='cancelled'){hideStage();toast('المشوار اتلغى');if(S.user&&Backend.setActive)Backend.setActive(S.user.uid,null).catch(function(){});S.orderId=null;}
   });
   S.unsubs.push(un);
 }
@@ -1463,7 +1477,8 @@ function showDriverCard(o,arrived){
   $('dName').textContent=o.driverName||'كابتن';
   $('dCar').textContent=o.driverCar||'—';
   $('dPlate').textContent=o.driverPlate||'—';
-  $('dRate').textContent='★ '+(o.driverRating?ar(o.driverRating,1):'—');
+  $('dRate').textContent='جديد';
+  loadDriverRating(o.driverId);
   $('dAv').textContent=(o.driverName||'ك').charAt(0);
   loadCarPublic(o.driverId);
   $('dProg').style.width=arrived?'96%':'45%';
@@ -1478,6 +1493,7 @@ function startTripView(o){
   showStep('s-trip');
 }
 function finishView(o){
+  if(o&&o.id){S.orderId=o.id;S.order=o;}
   var agreed=Number(o.agreed||o.offer||o.ask||0);
   $('doneTotal').innerHTML=ar(agreed)+'<span class="cur">جنيه</span>';
   $('doneSub').textContent=ar(o.km,1)+' كم · '+ar(o.min)+' دقيقة · '+(o.opt==='ac'?'مكيف':'عادي');
@@ -1497,11 +1513,41 @@ function finishView(o){
   $('rateHint').textContent='اضغط على النجوم';
   showStep('s-done');
 }
-function rateOrder(n){
-  if(!S.orderId)return;
-  Backend.updateOrder(S.orderId,{rating:n}).catch(function(){});
+function sendRating(){
+  if(!S.rating||!S.orderId)return;
+  var drv=(S.order&&S.order.driverId)||null;
+  if(!drv){toast('مفيش كابتن مسجل على المشوار ده');return;}
+  var comment=($('rateComment')&&$('rateComment').value||'').trim();
+  Backend.rate(drv,S.orderId,S.rating,comment).catch(function(e){
+    toast('مش قادر أحفظ التقييم: '+Backend.errorText(e));
+  });
+}
+function loadDriverRating(uid){
+  if(!uid)return;
+  if(S.rateUn){try{S.rateUn();}catch(e){}}
+  S.rateUn=Backend.watchRatings(uid,function(list){
+    var n=list.length,sum=0;
+    for(var i=0;i<n;i++)sum+=Number(list[i].stars||0);
+    var avg=n?Math.round(sum/n*10)/10:0;
+    if($('dRate'))$('dRate').textContent=n?('★ '+ar(avg,1)+' ('+ar(n)+' تقييم)'):'جديد';
+  },function(e){
+    if($('dRate'))$('dRate').textContent='—';
+  });
+}
+function loadMyRating(){
+  if(!S.user||S.role!=='driver')return;
+  Backend.watchRatings(S.user.uid,function(list){
+    var n=list.length,sum=0;
+    for(var i=0;i<n;i++)sum+=Number(list[i].stars||0);
+    var avg=n?Math.round(sum/n*10)/10:0;
+    if($('myRating'))$('myRating').textContent=n?('تقييمك: ★ '+ar(avg,1)+' ('+ar(n)+' تقييم)'):'تقييمك: جديد';
+  },function(e){
+    if($('myRating'))$('myRating').textContent='تقييمك: —';
+  });
 }
 function closeDone(){
+  sendRating();
+  if(S.user&&Backend.setActive)Backend.setActive(S.user.uid,null).catch(function(){});
   S.orderId=null;S.order=null;S.dest=null;S.opts=null;S.agreed=0;S.offer=0;S.ask=0;
   hideStage();drawPoints();renderHome();loadTrips();setTab('trips');
 }
@@ -1522,6 +1568,7 @@ function renderDriver(){
   $('onlineHint').textContent=S.online?'الطلبات بتظهر تحت لحظيًا':'افتح الاستقبال عشان توصلك الطلبات';
   if(!isD)return;
   loadDriverEarnings();
+  loadMyRating();
 }
 function loadDriverEarnings(){
   if(!S.user)return;
@@ -1793,6 +1840,7 @@ var pendPrice={};
 function renderOwner(){
   if(!S.isAdmin){toast('اللوحة دي للمالك بس');setTab('home');return;}
   if(!S.pendUn)S.pendUn=Backend.watchPending(renderPending,renderPendingError);
+  renderLedger();
   if(!S.usersUn)S.usersUn=Backend.watchUsers(renderUsers);
 }
 function renderPendingError(e){
@@ -1925,6 +1973,69 @@ function renderUserRows(list){
   })(bs[i]);}
 }
 
+function ledgerError(e){
+  var box=$('ledgerWrap');if(!box)return;
+  box.innerHTML='<div class="empty" style="padding:14px;border:1px solid var(--danger);border-radius:14px">'+
+    '<b style="color:var(--danger)">مش قادر أحسب العمولة</b><span>'+esc(Backend.errorText(e))+'</span></div>';
+}
+function renderLedger(){
+  if(!S.isAdmin)return;
+  if(!S.ledgUn)S.ledgUn=Backend.watchSettlements(function(l){S.settlements=l||[];computeLedger();},ledgerError);
+  if(!S.finUn)S.finUn=Backend.watchFinishedOrders(function(l){S.finished=l||[];computeLedger();},ledgerError);
+  computeLedger();
+}
+function computeLedger(){
+  var box=$('ledgerWrap');if(!box)return;
+  if(!S.finished||!S.settlements)return;
+  if(!S.rates){ledgerError({message:'إعدادات النسبة لسه ما وصلتش من السيرفر — استنى لحظة أو حدّث الصفحة'});return;}
+  var R=rates();
+  var comm=Number(R.fComm);
+  if(!isFinite(comm)){ledgerError({message:'نسبة العمولة مش متاحة في الإعدادات'});return;}
+  var map={};
+  S.finished.forEach(function(o){
+    if(!o.driverId)return;
+    var m=map[o.driverId]||(map[o.driverId]={name:o.driverName||'كابتن',trips:0,total:0,collected:0});
+    m.trips++;m.total+=Number(o.agreed||o.offer||0);
+    if(o.driverName)m.name=o.driverName;
+  });
+  S.settlements.forEach(function(st){
+    var m=map[st.driverId];if(!m)return;
+    m.collected+=Number(st.amount||0);
+  });
+  var ids=Object.keys(map);
+  if(!ids.length){
+    box.innerHTML='<div class="empty" style="padding:14px"><b>لسه مفيش مشاوير خلصت</b><span>أول ما مشوار يخلص، حساب الكابتن هيظهر هنا.</span></div>';
+    return;
+  }
+  box.innerHTML=ids.map(function(id){
+    var m=map[id];
+    var commission=Math.round(m.total*comm/100*100)/100;
+    var collected=Math.round(m.collected*100)/100;
+    var owed=Math.round((commission-collected)*100)/100;
+    if(owed<0)owed=0;
+    return '<div class="plrow" style="flex-direction:column;align-items:stretch;gap:5px;padding:12px 0">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(m.name)+'</b><span class="badge">'+ar(m.trips)+' مشوار</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>إجمالي المشاوير</span><span>'+money(m.total)+' جنيه</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>العمولة ('+ar(comm)+'٪)</span><span>'+money(commission)+' جنيه</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>اتحصّل قبل كده</span><span>'+money(collected)+' جنيه</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:2px"><span>الباقي عليه</span><span style="color:var(--green)">'+money(owed)+' جنيه</span></div>'+
+      '<button class="btn sm ghost" data-settle="'+id+'" style="margin-top:6px">تم التحصيل — '+money(owed)+' جنيه</button>'+
+      '</div>';
+  }).join('');
+  var bs=box.querySelectorAll('[data-settle]');
+  for(var i=0;i<bs.length;i++){(function(b){
+    b.addEventListener('click',function(){
+      var id=b.getAttribute('data-settle'),m=map[id];
+      var commission=Math.round(m.total*comm/100*100)/100;
+      var owed=Math.round((commission-m.collected)*100)/100;
+      if(owed<=0){toast('مفيش حاجة متبقية على الكابتن ده');return;}
+      b.disabled=true;
+      Backend.settle({driverId:id,driverName:m.name,amount:owed,trips:m.trips,at:Date.now(),by:S.user.uid})
+        .then(function(){toast('اتسجل تحصيل '+money(owed)+' جنيه من '+m.name);})
+        .catch(function(e){b.disabled=false;toast('مش قادر أسجل التحصيل: '+Backend.errorText(e));});
+    });
+  })(bs[i]);}
+}
 function renderApprovalsForAdmin(){
   if(!S.isAdmin)return;
   if(!S.apprUn)S.apprUn=Backend.watchApprovals(renderApprovals,function(e){
@@ -2080,9 +2191,9 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
   for(var i=0;i<st.length;i++){(function(b){
     b.addEventListener('click',function(){
       var n=parseInt(b.getAttribute('data-star'),10);
+      S.rating=n;
       for(var j=0;j<st.length;j++)st[j].classList.toggle('on',parseInt(st[j].getAttribute('data-star'),10)<=n);
-      $('rateHint').textContent='قيّمت المشوار '+ar(n)+' من ٥';
-      rateOrder(n);
+      $('rateHint').textContent='قيّمت المشوار '+ar(n)+' من ٥ — التقييم بيتحفظ مع الحفظ';
     });
   })(st[i]);}
   tap('onlineSwitch',function(){setOnline(!S.online);});
@@ -2147,7 +2258,8 @@ function tap(id,fn){var el=$(id);if(el)el.addEventListener('click',fn);}
     Backend.onAuth(function(u){
       if(!u){showAuth('');return;}
       S.user=u;
-      Backend.watchSettings(function(r){S.rates=r;if(S.opts&&$('s-opt')&&$('s-opt').classList.contains('on'))renderOpts();});
+      Backend.watchSettings(function(r){S.rates=r;if(S.opts&&$('s-opt')&&$('s-opt').classList.contains('on'))renderOpts();
+        if(S.isAdmin&&typeof computeLedger==='function')computeLedger();});
       Backend.watchUser(u.uid,function(p){
         if(!p||!p.role)return;
         if(p.banned===true){

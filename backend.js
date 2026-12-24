@@ -96,6 +96,44 @@
     return db.ref('admins/' + uid).get().then(function (s) { return s.val() === true; });
   };
 
+  B.watchFinishedOrders = function (cb, errCb) {
+    var ref = db.ref('orders').orderByChild('status').equalTo('finished');
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
+      cb(out);
+    }, function (e) { if (errCb) errCb(e); else cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+
+  /* ---------------- ratings ---------------- */
+  B.rate = function (driverUid, orderId, stars, comment) {
+    return db.ref('driverRatings/' + driverUid + '/' + orderId).set({
+      stars: Number(stars), comment: comment || '', by: auth.currentUser.uid, at: Date.now()
+    });
+  };
+  B.watchRatings = function (driverUid, cb, errCb) {
+    var ref = db.ref('driverRatings/' + driverUid);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.orderId = c.key; out.push(v); });
+      cb(out);
+    }, function (e) { if (errCb) errCb(e); else cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+
+  /* ---------------- commission settlements (admin) ---------------- */
+  B.settle = function (entry) { return db.ref('settlements').push(entry); };
+  B.watchSettlements = function (cb, errCb) {
+    var ref = db.ref('settlements').limitToLast(500);
+    var fn = ref.on('value', function (s) {
+      var out = [];
+      s.forEach(function (c) { var v = c.val() || {}; v.id = c.key; out.push(v); });
+      cb(out);
+    }, function (e) { if (errCb) errCb(e); else cb([], e); });
+    return function () { ref.off('value', fn); };
+  };
+
   /* ---------------- driver car profile ---------------- */
   B.saveCar = function (uid, car, name) {
     var u = {};
@@ -205,6 +243,11 @@
       cb(out);
     }, function (e) { cb([], e); });
     return function () { ref.off('value', fn); };
+  };
+  B.getActive = function (uid) {
+    return db.ref('users/' + uid + '/activeOrder').once('value').then(function (s) {
+      return s.val() || null;
+    });
   };
   B.setActive = function (uid, orderId) {
     return db.ref('users/' + uid + '/activeOrder').set(orderId || null);
