@@ -446,7 +446,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v19</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v20</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -642,7 +642,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v19</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v20</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -1000,7 +1000,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v19</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v20</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -1080,7 +1080,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v19 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v20 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -1854,10 +1854,32 @@ function drawDriverCar(){
   else dCar.setLatLng(p);
   if(!dAcc){dAcc=L.circle(p,{radius:r,color:'#2B7CE0',weight:1,fillColor:'#2B7CE0',fillOpacity:.12}).addTo(dmap);}
   else {dAcc.setLatLng(p);dAcc.setRadius(r);}
-  if(dFollow){try{dmap.setView(p,Math.max(dmap.getZoom(),16),{animate:true,duration:.6});}catch(e){}}
+  if(dFollow){
+    var cp=dmap.latLngToContainerPoint(L.latLng(p)),vr=visibleBand(dmap,'#d-trip .dcard');
+    if(cp.x<40||cp.x>vr.w-40||cp.y<100||cp.y>vr.h-30)focusOn(dmap,L.latLng(p),dmap.getZoom(),'#d-trip .dcard');
+  }
 }
 
 /* ---------- العميل: شايف العربية بتتحرك ---------- */
+/* الكارت اللي تحت بيغطي نص الخريطة، فبنوسّط العربية في الجزء اللي بيبان
+   منها بس — مش في نص الشاشة اللي مستخبي تحت الكارت. */
+function cardPx(sel){
+  var el=document.querySelector(sel);
+  if(!el)return 0;
+  var r=el.getBoundingClientRect();
+  return (r.height?Math.round(r.height+18):0);
+}
+function visibleBand(m,sel){
+  var s=m?m.getSize():{x:0,y:0};
+  var off=cardPx(sel);
+  return {w:s.x,h:Math.max(140,s.y-off),off:off};
+}
+function focusOn(m,ll,zoom,sel){
+  if(!m||!ll)return;
+  var z=zoom||m.getZoom(),off=cardPx(sel);
+  var p=m.project(ll,z),c=m.getSize().divideBy(2);
+  try{m.setView(m.unproject(L.point(p.x,p.y+off/2),z),z,{animate:false});}catch(e){}
+}
 function initRMap(){
   if(rmap||typeof L==='undefined')return;
   rmap=L.map('rmap',{zoomControl:false,attributionControl:false}).setView(CENTER,15);
@@ -1880,7 +1902,9 @@ function drawRidePins(o){
     L.marker([o.from.lat,o.from.lng],{icon:icon('a','أ')}).addTo(rPins);
     L.marker([o.to.lat,o.to.lng],{icon:icon('b','ب')}).addTo(rPins);
     if(S.route&&S.route.length)drawRoute(rRouteL,S.route);
-    rmap.fitBounds(L.latLngBounds([[o.from.lat,o.from.lng],[o.to.lat,o.to.lng]]).pad(.35));
+    var band=visibleBand(rmap,'#s-driver.on .dcard');
+    if(!band.off)band=visibleBand(rmap,'#s-trip.on .dcard');
+    try{rmap.fitBounds(L.latLngBounds([[o.from.lat,o.from.lng],[o.to.lat,o.to.lng]]),{paddingTopLeft:[30,90],paddingBottomRight:[30,band.off+20]});}catch(e){}
     rFollow=true;
   }catch(e){}
 }
@@ -1904,11 +1928,15 @@ function setCarLoc(loc){
   if(!rcar){
     rcar=L.marker(to,{icon:carIcon(),zIndexOffset:900}).addTo(rmap);
     racc=L.circle(to,{radius:r,color:'#2B7CE0',weight:1,fillColor:'#2B7CE0',fillOpacity:.12}).addTo(rmap);
-    if(rFollow){try{rmap.setView(to,16);}catch(e){}}
+    if(rFollow)focusOn(rmap,to,Math.max(rmap.getZoom(),16),'#s-driver.on .dcard');
   }else{
     animateMarker(rcar,to);
     if(racc){racc.setLatLng(to);racc.setRadius(r);}
-    if(rFollow&&!rmap.getBounds().contains(to)){try{rmap.panTo(to,{animate:true,duration:.6});}catch(e){}}
+    if(rFollow){
+      var sel='#s-driver.on .dcard';if(!cardPx(sel))sel='#s-trip.on .dcard';
+      var band=visibleBand(rmap,sel),cp=rmap.latLngToContainerPoint(to);
+      if(cp.x<36||cp.x>band.w-36||cp.y<96||cp.y>band.h-26)focusOn(rmap,to,rmap.getZoom(),sel);
+    }
   }
   chipTick();
 }
