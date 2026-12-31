@@ -84,14 +84,16 @@ function tick(){
   if(t>1){t=0;i=(i+1)%(path.length-1);}
   var a=path[i],b=path[i+1]||path[i];
   pos=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+  if(!pos)return;
   car.setLngLat(pos);
-  map.easeTo({center:pos,duration:900,easing:function(x){return x;}});
+  map.easeTo({center:[pos[0],pos[1]],duration:900,easing:function(x){return x;}});
   setTimeout(tick,900);
 }
 
 function setCam(pitch,zoom){
   camBusy=true;
-  map.easeTo({pitch:pitch,zoom:zoom,duration:700});
+  var c=map.getCenter();
+  map.easeTo({center:[c.lng,c.lat],pitch:Math.min(pitch,60),zoom:zoom,duration:700});
   setTimeout(function(){camBusy=false;},820);
   document.getElementById('bTilt').classList.toggle('on',pitch===58);
   document.getElementById('bLow').classList.toggle('on',pitch===74);
