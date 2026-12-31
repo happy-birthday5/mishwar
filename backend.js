@@ -47,6 +47,7 @@
       db = window.firebase.database();
       try { auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
       ready = true; B.ready = true;
+      B.startClock();
       return true;
     }).catch(function (e) { B.lastError = e.message; return false; });
   };
@@ -268,6 +269,32 @@
         return out;
       });
   };
+  /* ---------------- موقع الكابتن الحقيقي (live GPS) ----------------
+     الكابتن بيبعت مكانه وهو على المشوار، والعميل بيقرأ نفس المكان من
+     orders/<id>/driverLoc. الوقت بيتكتب بساعة السيرفر (ServerValue) عشان
+     فارق ساعة تليفون الكابتن وتليفون العميل ما يخليش الموقع يبان قديم أو جديد غلط. */
+  var clockOffset = 0;
+  B.now = function () { return Date.now() + clockOffset; };
+  B.startClock = function () {
+    try {
+      db.ref('.info/serverTimeOffset').on('value', function (s) { clockOffset = Number(s.val()) || 0; });
+    } catch (e) {}
+  };
+  B.pushDriverLoc = function (orderId, p) {
+    var v = {
+      lat: Math.round(p.lat * 1e6) / 1e6,
+      lng: Math.round(p.lng * 1e6) / 1e6,
+      acc: Math.round(Number(p.acc) || 0),
+      at: window.firebase.database.ServerValue.TIMESTAMP
+    };
+    if (p.hdg != null && isFinite(p.hdg)) v.hdg = Math.round(p.hdg);
+    if (p.spd != null && isFinite(p.spd)) v.spd = Math.round(p.spd * 10) / 10;
+    return db.ref('orders/' + orderId + '/driverLoc').set(v);
+  };
+  B.clearDriverLoc = function (orderId) {
+    return db.ref('orders/' + orderId + '/driverLoc').remove();
+  };
+
   B.messages = function (orderId, cb) {
     var ref = db.ref('orders/' + orderId + '/messages').limitToLast(80);
     var fn = ref.on('value', function (s) {
