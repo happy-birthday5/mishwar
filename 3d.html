@@ -92,8 +92,8 @@ function tick(){
 
 function setCam(pitch,zoom){
   camBusy=true;
-  var c=map.getCenter();
-  map.jumpTo({center:[c.lng,c.lat],pitch:Math.min(pitch,60),zoom:zoom});
+  var c=(pos&&pos.length===2)?pos:TAMA;
+  map.jumpTo({center:[c[0],c[1]],pitch:Math.min(pitch,60),zoom:zoom});
   setTimeout(function(){camBusy=false;},300);
   document.getElementById('bTilt').classList.toggle('on',pitch===58);
   document.getElementById('bLow').classList.toggle('on',pitch===74);
