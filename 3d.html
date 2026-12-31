@@ -93,8 +93,8 @@ function tick(){
 function setCam(pitch,zoom){
   camBusy=true;
   var c=map.getCenter();
-  map.easeTo({center:[c.lng,c.lat],pitch:Math.min(pitch,60),zoom:zoom,duration:700});
-  setTimeout(function(){camBusy=false;},820);
+  map.jumpTo({center:[c.lng,c.lat],pitch:Math.min(pitch,60),zoom:zoom});
+  setTimeout(function(){camBusy=false;},300);
   document.getElementById('bTilt').classList.toggle('on',pitch===58);
   document.getElementById('bLow').classList.toggle('on',pitch===74);
   document.getElementById('bFlat').classList.toggle('on',pitch===0);
