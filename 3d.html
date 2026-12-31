@@ -43,7 +43,7 @@ var TAMA=[31.4359,26.9056];
 var map=new maplibregl.Map({
   container:'map',
   style:'https://tiles.openfreemap.org/styles/liberty',
-  center:TAMA, zoom:15.6, pitch:55, bearing:-22, antialias:true, attributionControl:true
+  center:TAMA, zoom:14.7, pitch:58, bearing:-22, antialias:true, attributionControl:true
 });
 map.addControl(new maplibregl.AttributionControl({compact:true}));
 window.map3d=map;
@@ -66,7 +66,14 @@ map.on('load',function(){
   map.addSource('route',{type:'geojson',data:line});
   map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':'#0B6E4F','line-width':6,'line-opacity':.9}});
-  map.jumpTo({center:pos,zoom:16.2,pitch:55,bearing:-22});
+  map.jumpTo({center:pos,zoom:14.9,pitch:58,bearing:-22});
+  try{
+    map.getStyle().layers.forEach(function(l){
+      if(l.layout&&l.layout['text-field']){
+        map.setLayoutProperty(l.id,'text-field',['coalesce',['get','name:ar'],['get','name']]);
+      }
+    });
+  }catch(e){}
   tick();
 });
 
@@ -82,12 +89,12 @@ function tick(){
 
 function setCam(pitch,zoom){
   map.easeTo({pitch:pitch,zoom:zoom,duration:700});
-  document.getElementById('bTilt').classList.toggle('on',pitch===55);
-  document.getElementById('bLow').classList.toggle('on',pitch===78);
+  document.getElementById('bTilt').classList.toggle('on',pitch===58);
+  document.getElementById('bLow').classList.toggle('on',pitch===74);
   document.getElementById('bFlat').classList.toggle('on',pitch===0);
 }
-document.getElementById('bTilt').onclick=function(){setCam(55,16.2);};
-document.getElementById('bLow').onclick=function(){setCam(78,17.4);};
+document.getElementById('bTilt').onclick=function(){setCam(58,14.9);};
+document.getElementById('bLow').onclick=function(){setCam(74,17.2);};
 document.getElementById('bFlat').onclick=function(){setCam(0,15.6);};
 
 /* لو الصفحة اتفتحت من جوه تطبيق مشوار وفيه حساب داخل، بنقرا نفس عقدة الموقع الحقيقية */
