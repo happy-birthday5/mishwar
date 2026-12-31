@@ -1,5 +1,5 @@
 /* مشوار — service worker بسيط: يخزّن واجهة التطبيق عشان يفتح أوفلاين */
-var CACHE = 'mishwar-v18';
+var CACHE = 'mishwar-v19';
 var ASSETS = [
   './',
   './index.html',
@@ -12,10 +12,19 @@ var ASSETS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
 ];
 
+/* التحميل بيتعمل بـ cache:'reload' عشان نستنسخ آخر نسخة من السيرفر مش نسخة
+   قديمة معلقة في كاش المتصفح — من غير كده ممكن يشتغل index.html جديد مع
+   backend.js قديم بعد أي تحديث. */
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE)
-      .then(function (c) { return c.addAll(ASSETS).catch(function () {}); })
+      .then(function (c) {
+        return Promise.all(ASSETS.map(function (u) {
+          return fetch(new Request(u, { cache: 'reload' }))
+            .then(function (res) { if (res && res.status === 200) return c.put(u, res); })
+            .catch(function () {});
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
