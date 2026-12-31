@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مشوار — معاينة خريطة 3D</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#EDE8DC;font-family:-apple-system,"SF Arabic","Segoe UI","Noto Kufi Arabic",Tahoma,sans-serif}
+  #map{position:absolute;inset:0}
+  .badge{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:5;background:rgba(255,255,255,.96);
+    border:1px solid #E7E2D6;border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:800;color:#12211C;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .chip{position:absolute;top:calc(46px + env(safe-area-inset-top));right:10px;z-index:5;background:rgba(255,255,255,.96);
+    border:1px solid #E7E2D6;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:700;color:#0B6E4F;display:flex;gap:6px;align-items:center}
+  .chip .dot{width:8px;height:8px;border-radius:50%;background:#0B6E4F}
+  .panel{position:absolute;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.97);border-radius:20px 20px 0 0;
+    padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(18,33,28,.18)}
+  .row{display:flex;gap:8px;margin-bottom:8px}
+  button{flex:1;border:1px solid #E7E2D6;background:#fff;border-radius:12px;padding:10px 6px;font-size:12.5px;font-weight:800;color:#12211C;font-family:inherit}
+  button.on{background:#0B6E4F;color:#fff;border-color:#0B6E4F}
+  .note{font-size:11px;color:#6B7A73;margin:6px 0 0;line-height:1.5}
+  .pin{width:34px;height:34px;border-radius:50%;background:#0B6E4F;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:grid;place-items:center}
+  .pin svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .pin.a{background:#0B6E4F}
+  .pin.b{background:#12211C}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="badge">معاينة 3D — مش الخريطة الشغالة</div>
+<div class="chip" id="chip"><span class="dot"></span><span id="chipTxt">عربية تجريبية بتتحرك</span></div>
+<div class="panel">
+  <div class="row">
+    <button id="bTilt" class="on">مائل ٥٥°</button>
+    <button id="bLow">قريب من الأرض</button>
+    <button id="bFlat">من فوق (زي الحالي)</button>
+  </div>
+  <p class="note">الخريطة دي معاينة بس: نفس الموقع، نفس علامة العربية، بس بميل. جرّب تسحب الخريطة بإيدك وحاول تحط الدبوس بدقة من الميل.</p>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+var TAMA=[31.4359,26.9056];
+var map=new maplibregl.Map({
+  container:'map',
+  style:'https://tiles.openfreemap.org/styles/liberty',
+  center:TAMA, zoom:15.6, pitch:55, bearing:-22, antialias:true, attributionControl:true
+});
+map.addControl(new maplibregl.AttributionControl({compact:true}));
+window.map3d=map;
+
+function el(cls,svg){var d=document.createElement('div');d.className='pin '+cls;d.innerHTML=svg||'';return d;}
+var CAR='<svg viewBox="0 0 24 24"><path d="M4 16.5h16M5.2 16.5l1.3-4.8A1.8 1.8 0 0 1 8.2 10.4h7.6a1.8 1.8 0 0 1 1.7 1.3l1.3 4.8"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>';
+var PIN='<svg viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+
+var pickup=new maplibregl.Marker({element:el('a',PIN),anchor:'center'}).setLngLat([31.4373,26.9065]);
+var dest=new maplibregl.Marker({element:el('b',PIN),anchor:'center'}).setLngLat([31.4453,26.9166]);
+var car=new maplibregl.Marker({element:el('car',CAR),anchor:'center'});
+
+var path=[[31.4373,26.9065],[31.4390,26.9078],[31.4410,26.9095],[31.4432,26.9112],[31.4453,26.9166]];
+var i=0, t=0, pos=path[0];
+
+map.on('load',function(){
+  pickup.addTo(map);dest.addTo(map);car.addTo(map);
+  car.setLngLat(pos);
+  var line={type:'Feature',geometry:{type:'LineString',coordinates:path}};
+  map.addSource('route',{type:'geojson',data:line});
+  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#0B6E4F','line-width':6,'line-opacity':.9}});
+  map.jumpTo({center:pos,zoom:16.2,pitch:55,bearing:-22});
+  tick();
+});
+
+function tick(){
+  t+=0.006;
+  if(t>1){t=0;i=(i+1)%(path.length-1);}
+  var a=path[i],b=path[i+1]||path[i];
+  pos=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+  car.setLngLat(pos);
+  map.easeTo({center:pos,duration:900,easing:function(x){return x;}});
+  setTimeout(tick,900);
+}
+
+function setCam(pitch,zoom){
+  map.easeTo({pitch:pitch,zoom:zoom,duration:700});
+  document.getElementById('bTilt').classList.toggle('on',pitch===55);
+  document.getElementById('bLow').classList.toggle('on',pitch===78);
+  document.getElementById('bFlat').classList.toggle('on',pitch===0);
+}
+document.getElementById('bTilt').onclick=function(){setCam(55,16.2);};
+document.getElementById('bLow').onclick=function(){setCam(78,17.4);};
+document.getElementById('bFlat').onclick=function(){setCam(0,15.6);};
+
+/* لو الصفحة اتفتحت من جوه تطبيق مشوار وفيه حساب داخل، بنقرا نفس عقدة الموقع الحقيقية */
+(function(){
+  var q=new URLSearchParams(location.search);
+  var orderId=q.get('order');
+  if(!orderId)return;
+  var db='https://mishwar-59010-default-rtdb.europe-west1.firebasedatabase.app';
+  var s=document.createElement('script');s.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+  s.onload=function(){
+    var s2=document.createElement('script');s2.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
+    s2.onload=function(){
+      var s3=document.createElement('script');s3.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+      s3.onload=function(){
+        if(!window.firebase.apps.length)window.firebase.initializeApp(window.MISHWAR_FIREBASE_CONFIG||{databaseURL:db});
+        firebase.auth().onAuthStateChanged(function(u){
+          if(!u)return;
+          firebase.database().ref('orders/'+orderId+'/driverLoc').on('value',function(sn){
+            var v=sn.val();if(!v||!isFinite(v.lat))return;
+            pos=[v.lng,v.lat];car.setLngLat(pos);
+            map.easeTo({center:pos,duration:800});
+            document.getElementById('chipTxt').textContent='موقع الكابتن الحقيقي';
+          });
+        });
+      };document.head.appendChild(s3);
+    };document.head.appendChild(s2);
+  };document.head.appendChild(s);
+})();
+</script>
+<script src="firebase-config.js"></script>
+</body>
+</html>
