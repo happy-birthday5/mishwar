@@ -446,7 +446,7 @@ body.inflow .view{padding-bottom:0}
     <button class="btn primary" id="auBtn">اعمل حساب</button>
   </div>
   <p class="fine" id="authNote">حسابك محفوظ على Firebase — البيانات بتتزامن بين الموبايلات.</p>
-  <p class="fine">مشوار · مركز طما · <span id="verTxt">v20</span></p>
+  <p class="fine">مشوار · مركز طما · <span id="verTxt">v21</span></p>
 </div>
 
 <!-- ================= app ================= -->
@@ -642,7 +642,7 @@ body.inflow .view{padding-bottom:0}
           <button class="btn sm ghost" id="openAdmin">فتح</button>
         </div>
       </div>
-      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v20</span></p>
+      <p class="fine" style="margin-top:14px">مشوار · مركز طما · <span id="verTxt">v21</span></p>
       <p class="fine">الخريطة: Esri · OpenStreetMap · الطرق: OSRM</p>
     </div>
   </section>
@@ -1000,7 +1000,7 @@ body.inflow .view{padding-bottom:0}
       <div><div style="font-size:20px;font-weight:800">مشوار</div><div style="font-size:12px;color:var(--muted)">مشاوير مركز طما</div></div>
     </div>
     <div class="card" style="box-shadow:none">
-      <div class="negrow"><span class="k">الإصدار</span><span class="v">v20</span></div>
+      <div class="negrow"><span class="k">الإصدار</span><span class="v">v21</span></div>
       <div class="negrow"><span class="k">المنطقة</span><span class="v">مركز طما — سوهاج</span></div>
       <div class="negrow"><span class="k">الخرائط</span><span class="v" style="font-size:12px">Esri · OpenStreetMap</span></div>
       <div class="negrow"><span class="k">الطرق</span><span class="v" style="font-size:12px">OSRM</span></div>
@@ -1080,7 +1080,7 @@ body.inflow .view{padding-bottom:0}
 <script src="backend.js"></script>
 <script>
 /* =========================================================
-   مشوار v20 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
+   مشوار v21 — تطبيق مشاوير مركز طما (Firebase: مصادقة + قاعدة بيانات)
    كل التعامل مع الخلفية عن طريق window.Backend في backend.js
    ========================================================= */
 var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
@@ -1804,8 +1804,9 @@ function geoStatus(){
   var el=$('dtGeo');if(!el)return;
   if(!geoSupported()){el.className='geoline stale';el.innerHTML='<span class="dot"></span>الجهاز ده مش بيدعم تحديد الموقع — العميل مش هيشوف عربيتك';return;}
   if(GEO.err){el.className='geoline stale';el.innerHTML='<span class="dot"></span>'+esc(GEO.err);return;}
-  if(!GEO.lastPos){el.className='geoline';el.innerHTML='<span class="dot"></span>بستنى إشارة الـGPS…';return;}
+  if(!GEO.lastPos){el.className='geoline';el.innerHTML='<span class="dot"></span>'+(GEO.native?'بستنى أول إشارة من التطبيق…':'بستنى إشارة الـGPS…');return;}
   var age=Math.round((Date.now()-GEO.lastPos.at)/1000);
+  if(GEO.native&&age<=120){el.className='geoline live';el.innerHTML='<span class="dot"></span>التطبيق بيبعت موقعك للعميل · دقة '+ar(Math.round(GEO.lastPos.acc||0))+' متر';return;}
   if(age<=20){el.className='geoline live';el.innerHTML='<span class="dot"></span>موقعك بيتبعت للعميل · دقة '+ar(Math.round(GEO.lastPos.acc||0))+' متر';}
   else if(age<=60){el.className='geoline late';el.innerHTML='<span class="dot"></span>آخر إشارة موقع قبل '+ar(age)+' ثانية';}
   else{el.className='geoline stale';el.innerHTML='<span class="dot"></span>إشارة الـGPS واقفة — العميل مش شايف عربيتك دلوقتي';}
@@ -1821,8 +1822,43 @@ function sendLoc(force){
     geoStatus();
   });
 }
+/* ---------- التطبيق الأندرويد: خدمة موقع في الخلفية ---------- */
+function nativeApp(){return !!(window.MishwarNative&&window.MishwarNative.startTracking);}
+function fbRefreshToken(cb){
+  try{
+    var req=indexedDB.open('firebaseLocalStorageDb');
+    req.onerror=function(){cb(null);};
+    req.onsuccess=function(){
+      var db=req.result,key=null;
+      try{key='firebase:authUser:'+window.MISHWAR_FIREBASE_CONFIG.apiKey+':[DEFAULT]';}catch(e){}
+      try{
+        var st=db.transaction('firebaseLocalStorage','readonly').objectStore('firebaseLocalStorage');
+        var g=key?st.get(key):st.getAll();
+        g.onsuccess=function(){
+          var v=g.result;
+          if(Object.prototype.toString.call(v)==='[object Array]')v=v[0];
+          var rt=v&&v.value&&v.value.stsTokenManager&&v.value.stsTokenManager.refreshToken;
+          cb(rt||null);
+        };
+        g.onerror=function(){cb(null);};
+      }catch(e){cb(null);}
+    };
+  }catch(e){cb(null);}
+}
+function startNativeGeo(orderId){
+  GEO.native=true;GEO.orderId=orderId;GEO.err='';GEO.lastPos=null;
+  fbRefreshToken(function(rt){
+    try{
+      var c=window.MISHWAR_FIREBASE_CONFIG||{};
+      if(rt&&window.MishwarNative.setAuth)window.MishwarNative.setAuth(S.user.uid,rt,c.apiKey,c.databaseURL);
+      window.MishwarNative.startTracking(orderId);
+    }catch(e){GEO.err='مش قادر أشغّل خدمة الموقع في التطبيق';}
+    geoStatus();
+  });
+}
 function startGeo(orderId){
   if(!orderId)return;
+  if(nativeApp()){if(!(GEO.native&&GEO.orderId===orderId))startNativeGeo(orderId);return;}
   if(GEO.watchId!=null){if(GEO.orderId===orderId)return;stopGeo();}
   GEO.orderId=orderId;GEO.err='';GEO.lastPos=null;GEO.lastSent=null;GEO.lastSentAt=0;
   if(!geoSupported()){geoStatus();return;}
@@ -1843,6 +1879,7 @@ function startGeo(orderId){
   geoStatus();
 }
 function stopGeo(){
+  if(GEO.native){try{if(window.MishwarNative&&window.MishwarNative.stopTracking)window.MishwarNative.stopTracking();}catch(e){}GEO.native=false;}
   if(GEO.watchId!=null&&navigator.geolocation){try{navigator.geolocation.clearWatch(GEO.watchId);}catch(e){}}
   GEO.watchId=null;GEO.orderId=null;GEO.lastPos=null;GEO.err='';GEO.lastSent=null;GEO.lastSentAt=0;
   geoStatus();
@@ -2097,6 +2134,10 @@ function watchDriverTrip(id){
     $('dtTo').textContent=(o.to&&o.to.name)||'—';
     if($('dtFromNote'))$('dtFromNote').textContent=noteLine(o.from,'الاستلام');
     if($('dtToNote'))$('dtToNote').textContent=noteLine(o.to,'الوجهة');
+    if(o.driverLoc&&isFinite(o.driverLoc.lat)&&isFinite(o.driverLoc.lng)){
+      GEO.lastPos={lat:o.driverLoc.lat,lng:o.driverLoc.lng,acc:o.driverLoc.acc||0,at:Date.now()};
+      if(GEO.native)drawDriverCar();
+    }
     drawDriverRoute(o);
     $('dtMeta').textContent=ar(o.km,1)+' كم · '+ar(o.min)+' دقيقة · '+esc(o.customerName||'');
     $('dtNet').textContent='المتفق عليه '+ar(o.agreed||o.offer)+' جنيه';
